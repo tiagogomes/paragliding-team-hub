@@ -26,6 +26,18 @@ The launcher opens http://127.0.0.1:8765 in your browser. Keep its PowerShell wi
 
 Existing installations retain their configured database and club identity.
 
+### Optional private-network access
+
+Stop the existing server with Ctrl+C. Find the hosting computer's private IPv4 address with `ipconfig`, then start with that address (example):
+
+```powershell
+.\Start-ClubManager.ps1 -ListenAddress 192.168.1.10
+```
+
+Both browsers then open `http://192.168.1.10:8765`. Use the hosting computer's address in the command and URL; use the partner laptop's address as the allowed **remote IP** in the Windows Firewall inbound TCP 8765 rule, scoped to the Private profile. Remove or narrow any broader rules that also allow this port. No firewall changes are made by the launcher. Keep the host awake and both devices on a network without client isolation. If the host's address changes, restart with its new address; if the partner's address changes, update the rule.
+
+LAN mode deliberately has no authentication or HTTPS: every client the firewall permits has full access, including scans, payments and backups. The request token is not a login. Keep this mode on the trusted private network, without router port forwarding or a public tunnel. Refresh each browser to see another operator's saved changes; automatic synchronization is not implemented. Both browsers use the database on the host; do not copy it to the partner's laptop for shared work. Local-only mode remains the default when `-ListenAddress` is omitted. See [deployment details](docs/DEPLOYMENT_AND_SECURITY.md).
+
 ## Configure a club or start another club
 
 Choose **Época de licenciamento** in the sidebar and click **Ver ano** (or press Enter). The selected year updates the license navigation label, dashboard, process list, federation batch list and license CSV export. It is remembered in that browser. New processes use this year and its reviewed forms/fees; previous processes retain their original year, revision and prices. Gift and archive screens initially follow the selected year and also have their own year controls.
@@ -121,7 +133,7 @@ To restore: stop the relevant server and move its current database directory asi
 
 ## Scope and validation
 
-This is a single-computer prototype. It binds only to loopback and uses a session request token. It has no administrator accounts, shared hosting, automated federation delivery, electronic signatures, or email reminders. Uploaded medical scans are retained exactly as supplied; the app does not extract or infer clinical answers. Multi-administrator deployment requires an authentication and hosting implementation.
+This is a prototype with one database host. It defaults to loopback, with optional private-IPv4 LAN binding and a session request token. It has no administrator accounts, automatic cross-browser refresh, automated federation delivery, electronic signatures, or email reminders. Uploaded medical scans are retained exactly as supplied; the app does not extract or infer clinical answers. Authenticated deployment and robust shared-workflow controls remain future work.
 
 Run the meaningful workflow and PDF checks with:
 

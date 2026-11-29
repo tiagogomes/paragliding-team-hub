@@ -1,4 +1,5 @@
 import json
+import argparse
 from io import BytesIO
 from pathlib import Path
 import re
@@ -12,11 +13,54 @@ from PIL import Image
 from urllib.error import HTTPError
 from urllib.request import Request, ProxyHandler, build_opener
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from app.server import make_handler
+from app.server import bind_address, make_handler
 from app.store import Store
 
 
 class HttpTests(unittest.TestCase):
+    def test_bind_address_requires_specific_private_ipv4(self):
+        for value in ['127.0.0.1', '192.168.1.10', '10.1.2.3', '172.16.0.5', '172.31.255.254']:
+            self.assertEqual(bind_address(value), value)
+        for value in ['0.0.0.0', '8.8.8.8', '172.32.0.1', '169.254.1.2', '::', '::1', 'example.com']:
+            with self.assertRaises(argparse.ArgumentTypeError):
+                bind_address(value)
+
+    def test_explicit_lan_host_allowlist_and_request_token(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / 'test.sqlite3')
+            server = HTTPServer(('127.0.0.1', 0), BaseHTTPRequestHandler)
+            port = server.server_port
+            server.RequestHandlerClass = make_handler(store, port, '192.168.1.10')
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            opener = build_opener(ProxyHandler({}))
+            root = f'http://127.0.0.1:{port}'
+            lan_headers = {'Host': f'192.168.1.10:{port}'}
+            try:
+                with opener.open(Request(root, headers=lan_headers)) as response:
+                    token = re.search('name="club-token" content="([^"]+)"', response.read().decode()).group(1)
+                with self.assertRaises(HTTPError) as missing_token:
+                    opener.open(Request(root + '/api/state', headers=lan_headers))
+                self.assertEqual(missing_token.exception.code, 403)
+                headers = {**lan_headers, 'X-Club-Token': token, 'Content-Type': 'application/json'}
+                with opener.open(Request(root + '/api/people', data=b'{"name":"LAN test"}', headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with opener.open(Request(root + '/api/state', headers=headers)) as response:
+                    self.assertEqual(len(json.load(response)['people']), 1)
+                for host in [f'192.168.1.11:{port}', 'untrusted.example', '192.168.1.10:1']:
+                    for path in ['/', '/api/state']:
+                        with self.assertRaises(HTTPError) as denied:
+                            opener.open(Request(root + path, headers={**headers, 'Host': host}))
+                        self.assertEqual(denied.exception.code, 403)
+                with self.assertRaises(HTTPError) as denied_post:
+                    opener.open(Request(root+'/api/people', data=b'{"name":"Denied"}', headers={**headers, 'Host':'untrusted.example'}))
+                self.assertEqual(denied_post.exception.code, 403)
+                self.assertEqual(len(store.state()['people']), 1)
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()
+
     def test_local_session_api_and_consistent_backup(self):
         with tempfile.TemporaryDirectory() as folder:
             store = Store(Path(folder) / 'test.sqlite3')

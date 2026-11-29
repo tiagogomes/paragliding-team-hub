@@ -75,5 +75,5 @@ Annual work can be saved to a season ZIP with Excel-readable CSV tables, exact J
 - Photos can be stored as attachments but are not embedded in the generated license PDF.
 - Mod.06 is tracked, but its template has not been supplied.
 - Authentication, administrator roles and live cross-browser updates remain proposed work.
-- A private local-network deployment is a proposed option for two operators at the same venue; implementation and access policies remain pending.
+- Optional private-LAN access is implemented through an explicit host IPv4 launch parameter; local-only remains the default. Authentication is intentionally deferred for this mode. Operators restrict the Private-profile TCP firewall rule to the partner laptop's remote IP. All allowed clients have full access over HTTP; browsers require manual refresh. Account roles, HTTPS and comprehensive collaboration controls remain pending.
 - Exact account permissions, access outside renewal day, backup destination and retention policy remain undecided.

@@ -1,4 +1,4 @@
-"""Local browser interface. Binds only to loopback; no data is sent to external services."""
+"""Browser interface with local-only default and explicit private-LAN binding."""
 import argparse
 import csv
 from email.parser import BytesParser
@@ -7,6 +7,7 @@ from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
 import json
+from ipaddress import IPv4Address, IPv4Network
 import re
 from pathlib import Path
 import secrets
@@ -27,7 +28,20 @@ from .annual import export_year, import_base, year_number
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def make_handler(store, port):
+def bind_address(value):
+    try:
+        address = IPv4Address(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError('Use 127.0.0.1 ou o IPv4 privado deste computador.')
+    if str(address) != '127.0.0.1' and not any(address in IPv4Network(network) for network in
+            ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')):
+        raise argparse.ArgumentTypeError('Use 127.0.0.1 ou um endereço IPv4 de rede privada.')
+    return str(address)
+
+
+def make_handler(store, port, host='127.0.0.1'):
+    host = bind_address(host)
+    allowed_hosts = {f'127.0.0.1:{port}', f'localhost:{port}', f'{host}:{port}'}
     token = secrets.token_urlsafe(32)
 
     @lru_cache(maxsize=1)
@@ -57,7 +71,7 @@ def make_handler(store, port):
             self.wfile.write(raw)
 
         def valid_host(self):
-            return self.headers.get('Host') in [f'127.0.0.1:{port}', f'localhost:{port}']
+            return self.headers.get('Host') in allowed_hosts
 
         def authorized(self):
             return self.valid_host() and secrets.compare_digest(self.headers.get('X-Club-Token', ''), token)
@@ -284,15 +298,20 @@ def make_handler(store, port):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--host', type=bind_address, default='127.0.0.1',
+                        help='127.0.0.1 por defeito; indique o IPv4 privado deste computador para acesso LAN.')
     parser.add_argument('--no-browser', action='store_true')
     instance_config = ROOT / 'data' / 'instance.json'
     configured_database = json.loads(instance_config.read_text(encoding='utf-8')).get('database', 'data/club.sqlite3') if instance_config.exists() else 'data/club.sqlite3'
     parser.add_argument('--database', type=Path, default=ROOT / configured_database)
     args = parser.parse_args()
     store = Store(args.database)
-    server = HTTPServer(('127.0.0.1', args.port), make_handler(store, args.port))
-    url = f'http://127.0.0.1:{args.port}'
+    server = HTTPServer((args.host, args.port), make_handler(store, args.port, args.host))
+    url = f'http://{args.host}:{args.port}'
     print(f'Club Manager: {url}', flush=True)
+    if args.host != '127.0.0.1':
+        print('Modo LAN sem autenticação: limite a firewall aos computadores autorizados. '
+              'Todos os clientes permitidos têm acesso completo. Atualize a página para ver alterações de outro operador.', flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

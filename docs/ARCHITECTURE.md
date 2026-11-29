@@ -7,7 +7,7 @@ Updated: 2026-11-29. This describes the implemented prototype, not the proposed 
 - Python backend using standard-library `HTTPServer`/`BaseHTTPRequestHandler` and SQLite.
 - Plain HTML, CSS and JavaScript frontend. No frontend build step.
 - `openpyxl` for reading Excel, `pypdf` for PDF filling/verification, Pillow for image validation.
-- `app/server.py`: loopback HTTP routes, page request token, exports and backups.
+- `app/server.py`: HTTP routes with loopback default and opt-in private-IPv4 binding, page request token, exports and backups.
 - `app/store.py`: schema initialization, persistence, validations, calculations and change events.
 - `app/importer.py`: validated PILOTOS column mapping, provenance and source diagnostics.
 - `app/catalog.py`: option validation. Versioned `forms/.../fees.json` files supply federation prices in cents; `app/form_packages.py` resolves and verifies each package.
@@ -80,12 +80,12 @@ Before a new federation batch is created, both LP and LA require a medical-categ
 
 ## Current request and synchronization behavior
 
-The server binds to `127.0.0.1`; its Host allowlist also only accepts loopback names. A process-wide token is inserted into the served HTML and sent with API requests. Any client able to retrieve the HTML receives that token: it does not establish user identity or permissions.
+The server defaults to `127.0.0.1`. An explicit `--host` (launcher `-ListenAddress`) may select a specific RFC1918 IPv4 address of the hosting computer; wildcard/public/IPv6/hostname values are rejected. The Host allowlist accepts loopback names and the configured address, each with the configured port, rather than arbitrary Host headers. Binding to a private address listens on that interface, so use that address in both browsers. Firewall source-IP restrictions are configured externally, not enforced by the page token. A process-wide token is inserted into the served HTML and sent with API requests. Any client able to retrieve the HTML receives that token: it does not establish user identity or permissions. LAN traffic uses HTTP and clients have full access; no automatic cross-browser refresh is implemented.
 
 The frontend loads `/api/state` on startup and after its own successful mutations. There is no polling, event stream or automatic notification of another browser's changes. The single-threaded HTTP server handles one request at a time; a large upload/export can delay other work. The project has not been validated for concurrent operational use.
 
 ## Verification history
 
-The current regression suite passed 69 Python tests plus the JavaScript medical-date, year-selection and quota-summary checks. Coverage includes mandatory final medical-exam uploads, optional home-delivery shipping and federation charge separation, optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+The current regression suite passed 71 Python tests plus the JavaScript medical-date, year-selection and quota-summary checks. Coverage includes mandatory final medical-exam uploads, optional home-delivery shipping and federation charge separation, optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
 
 Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

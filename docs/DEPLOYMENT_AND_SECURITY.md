@@ -4,7 +4,13 @@ Assessment date: 2026-11-29.
 
 ## Current readiness
 
-The prototype is not ready for public online deployment or shared operational use. It currently supports one local installation with no user accounts. Authentication and collaboration changes described below are proposed, not implemented.
+The prototype is not ready for public online deployment. It supports one database host with no user accounts, local-only by default. Optional private-network access is implemented as an explicit operator choice without authentication; the authentication and robust collaboration changes below remain proposed.
+
+## Current optional LAN mode
+
+Start with `Start-ClubManager.ps1 -ListenAddress <host-private-IPv4>` or `python -m app.server --host <host-private-IPv4>`. The value must be a specific RFC1918 IPv4 assigned to the host; wildcard/public addresses are rejected. Browse to `http://<host-private-IPv4>:8765` from both laptops. The Host allowlist includes that address and port. The launcher does not modify firewall rules: restrict inbound TCP 8765 to the Private profile and the partner laptop's remote IP, and remove broader allow rules. The host must remain awake; DHCP address changes or Wi-Fi client isolation can prevent access.
+
+This mode deliberately postpones authentication. Every permitted client has full access to identity data, medical scans, payments, exports and backups, over HTTP. The firewall source-IP rule is the operator-managed access boundary; there are no account roles or user-attributed audit events. Do not expose it through port forwarding or public tunnels. Browsers use one host database and must manually refresh to see one another's updates. Concurrent editing, retry/idempotency protection and automatic refresh remain limited; the LAN option does not imply those features are complete.
 
 The standard-library server is a development/prototype choice. Python explicitly states that `http.server` is not recommended for production and implements only basic security checks. [Python documentation](https://docs.python.org/3.12/library/http.server.html)
 
@@ -69,7 +75,7 @@ Before operational use:
 - Replace the prototype HTTP serving layer with a supported application framework/production server, with safe exception handling and bounded requests.
 - Add authentication, authorization, session management and role-filtered data access.
 - Configure HTTPS for the chosen local/private/hosted environment, without relying on users bypassing certificate warnings.
-- Add explicit deployment host configuration and allowed-host/origin checks. Do not expose the current server by merely widening its bind address.
+- Extend the existing explicit bind address and exact Host allowlist with deployment-specific origin checks for authenticated hosting; private-LAN binding alone does not provide authentication or HTTPS.
 - Keep database, scans, uploaded branding, source workbook and backups outside any publicly served directory. Review which branding assets may be public.
 - Restrict document/backup/export access by role. Validate allowed file content and size; assess PDF sanitization/malware scanning for the selected deployment.
 - Configure scheduled backups for database, scans and branding, plus recovery tests. Protect backup access and encryption appropriate to the devices/storage used.
