@@ -1,0 +1,81 @@
+# Architecture and data
+
+Updated: 2026-11-29. This describes the implemented prototype, not the proposed deployment architecture.
+
+## Stack and components
+
+- Python backend using standard-library `HTTPServer`/`BaseHTTPRequestHandler` and SQLite.
+- Plain HTML, CSS and JavaScript frontend. No frontend build step.
+- `openpyxl` for reading Excel, `pypdf` for PDF filling/verification, Pillow for image validation.
+- `app/server.py`: loopback HTTP routes, page request token, exports and backups.
+- `app/store.py`: schema initialization, persistence, validations, calculations and change events.
+- `app/importer.py`: validated PILOTOS column mapping, provenance and source diagnostics.
+- `app/catalog.py`: option validation. Versioned `forms/.../fees.json` files supply federation prices in cents; `app/form_packages.py` resolves and verifies each package.
+- `app/pdf_forms.py`: mapping, template repairs, filling and read-back checks.
+- `app/attachments.py`: scan validation, per-process storage and download verification.
+- `app/club_config.py` and `app/branding.py`: generic club defaults, validation, uploaded logos and generated theme.
+- `web/app.js`: state loading, shared interface helpers and actions.
+- `web/renewal.js`: four-step preparation and process details.
+- `web/gifts.js`: club-to-associate gifts with payment eligibility, standalone quota entry, review filters and CSV export. `Store.gift_eligibility` enforces the threshold on the server; delivery is not inferred from payment.
+- `web/club.js`: profile configuration, branding and logo upload.
+- `web/style.css`, `web/brand.css`: responsive layout and branding, with generated `/theme.css` for the configured accent.
+
+## Data model
+
+| Table | Purpose |
+| --- | --- |
+| people | Associate details as JSON, source provenance and creation time |
+| applications | Associate/year/type, preparation JSON, personal snapshot and version |
+| payments | Incoming application payment movements |
+| batches / batch_members | Recorded federation submissions and their processes |
+| federation_payments | Outgoing payment movements per submission batch |
+| attachments | Per-process file metadata, hash, category and preparation revision |
+| settings | Club profile and defaults for this database |
+| gift_campaigns | Present offered by the club per year |
+| club_fee_payments | Separate annual club-fee payments/refunds for associates outside licensing processes |
+| gifts | One annual gift record per associate with delivery fields and version |
+| audit | Timestamped change events and details |
+
+SQLite foreign keys are enabled per connection. Amounts use integer cents. Associate and application data are primarily JSON columns. Application/gift version checks provide some stale-edit detection; they are not comprehensive concurrency control for every entity. There are no users, login sessions or audit actor identities yet.
+
+## Storage and isolation
+
+- Default database: `data/club.sqlite3`. Optional private `data/instance.json` may specify its `database` path; command-line selection takes precedence.
+- `--database` selects another database path. Put each club in its own directory: the database's parent also contains its `attachments/` and `branding/` folders.
+- Versioned blank templates and field maps are in `forms/`; local source workbooks are selected per installation and club artwork is uploaded into private `branding/` storage. No club artwork is bundled.
+- Full backup ZIP contains canonical `data/club.sqlite3`, scans, uploaded branding and the versioned forms library/registry. Preserve the source workbook separately.
+- Full backups currently have no application-level encryption. Filesystem permissions and device protection are external controls.
+- `data/`, `tmp/`, generated outputs, Excel files and PDFs outside the blank `forms/` library are excluded by `.gitignore`. This is repository hygiene, not access control.
+
+## Supported source layout
+
+- Workbook: a locally selected `.xlsx` or `.xlsm` file.
+- Register: PILOTOS, headers in row 2, named records from row 3.
+- A:R supplies identity/contact fields; T:Z supplies qualification-related fields. S is marked for deletion and excluded. AA and legacy annual-selection/total fields AB:BB are excluded.
+- Workbook error values and formulas with broken references are reported and not used as payment or application evidence.
+- Nationality and sex are absent from the mapped source columns and remain blank until completed.
+- Import idempotency is based on filename/sheet/row provenance. Reimport skips existing source rows and preserves manual edits. Reordering or restructuring a source requires a deliberate reconciliation feature.
+- Macros are not executed and original workbooks are not modified.
+
+## PDF specifics
+
+- `Formulario_03_LP_2027.pdf`: pilot template, one page. Its 35 visible fields are disconnected from duplicate canonical objects. Generated copies repair the exact name bindings without appending duplicate fields.
+- `Formulario_05_LA_2027.pdf`: student template, one page. Its sex dropdown incorrectly contains document types; generated copies correct the options.
+- `FormularioExameMedicoDdesportivo122022.pdf`: two-page sports medical form. Only identification fields are prefilled, including repeated identification sections. Clinical answers and doctor sections remain untouched.
+- Original PDF templates are preserved; generated PDFs remain interactive. Expected field values are checked after reopening. Synthetic output LP/LA and both medical pages have been rendered and visually inspected.
+
+## Attachment behavior
+
+PDF/JPEG/PNG scans are accepted up to 20 MB. File contents are validated, storage filenames are generated UUIDs, and SHA-256 is checked on download. Uploads preserve earlier files rather than overwriting them. Club-logo uploads accept PNG/JPEG up to 5 MB. Content validation is not malware scanning or a PDF sanitization system.
+
+## Current request and synchronization behavior
+
+The server binds to `127.0.0.1`; its Host allowlist also only accepts loopback names. A process-wide token is inserted into the served HTML and sent with API requests. Any client able to retrieve the HTML receives that token: it does not establish user identity or permissions.
+
+The frontend loads `/api/state` on startup and after its own successful mutations. There is no polling, event stream or automatic notification of another browser's changes. The single-threaded HTTP server handles one request at a time; a large upload/export can delay other work. The project has not been validated for concurrent operational use.
+
+## Verification history
+
+The current regression suite passed 42 tests. Coverage includes fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+
+Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

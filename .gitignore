@@ -1,0 +1,44 @@
+data/
+tmp/
+output/
+__pycache__/
+*.pyc
+node_modules/
+# Private club records stay on this computer; reviewed blank templates are included.
+*.xlsm
+*.xlsx
+*.pdf
+!forms/**/*.pdf
+
+# Local records, exports, credentials and environment settings, wherever created.
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.csv
+*.zip
+*.bak
+*.log
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Club artwork and private launchers are local configuration.
+logos/
+Start-*Manager.ps1
+!Start-ClubManager.ps1
+
+# Publish maintained inspection/QA tools only.
+tools/*
+!tools/inspect_sources.py
+!tools/inspect_form_package.py
+!tools/check_pdf_structure.py
+!tools/seed_browser_qa.py

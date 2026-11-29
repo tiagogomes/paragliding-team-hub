@@ -1,0 +1,119 @@
+# Club Manager
+
+Local club management prototype with configurable club identity, renewal defaults and annual gifts. The interface is in Portuguese. All information stays in a SQLite database on this computer. The current licensing templates and federation prices are for FPVL 2027.
+
+Project knowledge, requirements, architecture and next steps are indexed in [docs/README.md](docs/README.md). For the proposed two-person renewal/payment workflow, see [deployment and security](docs/DEPLOYMENT_AND_SECURITY.md). Authentication, shared-network deployment and automatic cross-browser updates are proposed work, not current capabilities.
+
+## Start on Windows
+
+For a new installation, clone this repository and install Python 3.11+ and the dependencies:
+
+```powershell
+git clone https://github.com/tiagogomes/paragliding-team-hub.git
+cd paragliding-team-hub
+python -m pip install -r requirements.txt
+```
+
+The repository contains the application, documentation and blank federation/medical templates. Associate spreadsheets, live databases, scans, annual exports and backups are intentionally excluded. A fresh clone starts with an empty club database.
+
+Open PowerShell in this folder and run:
+
+```powershell
+.\Start-ClubManager.ps1
+```
+
+The launcher opens http://127.0.0.1:8765 in your browser. Keep its PowerShell window open while using the app. Stop with Ctrl+C. If the server is already running, open that address instead of starting a second instance.
+
+Existing installations retain their configured database and club identity.
+
+## Configure a club or start another club
+
+Open **Importação e definições → Configuração do clube**. Set the official and short club names, medical-form short name, address, NIF, contact details, school license, pilot/student club fees, default discipline and instructor details. Defaults are proposed in new applications and can be adjusted per process. Existing processes keep their snapshots until explicitly saved again, and submitted processes remain frozen.
+
+Choose the main logo, header logo, emblem and accent colour. Upload PNG/JPEG logos up to 5 MB for a different club, or use a text name without images. Uploaded logos are stored alongside that club's database and included in full backups. No club names or artwork are bundled; upload branding for each private installation.
+
+For another club, start a separate database directory. For example:
+
+```powershell
+.\Start-ClubManager.ps1 -Database data/another-club/club.sqlite3 -Port 8766
+```
+
+New databases start with a blank club profile, no logos, no associates and no chosen import workbook. Club identity and records are configured per installation. Each database directory holds its own attachments and branding. This is one club per local instance, not a shared multi-club hosted service.
+
+Place that club's Excel file in the project folder, select it under **Excel deste clube**, and save before previewing/importing. The current importer expects the validated `PILOTOS` sheet layout; arbitrary column mapping is not implemented. New clubs can also add associates manually. Generic club settings do not make the FPVL licensing forms applicable to other federations or years.
+
+The launcher uses the bundled Codex Python runtime when available. For a separate Python 3.11+ installation:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m app.server
+```
+
+## First use
+
+1. New club databases start empty. Import a local workbook or add associates manually. Review associates under **Associados**, especially nationality, sex, missing NIFs and outdated identification details. Member number, membership status and profile are editable club fields and were not inferred from legacy formulas.
+2. Under **Importação e definições**, confirm the club name and short name used on the medical form. Enter the school's name and operating license information for LA applications.
+3. Choose **Novo processo** and follow the four steps: explicitly select the associate who is renewing, confirm personal data, choose LP/LA options and club fee, then review the itemized total. Other associates receive no annual application automatically. Corrections to personal data are saved back to the associate when the wizard finishes.
+   In **Modalidades**, select one or more checkboxes. All selections are saved with the process and filled into its PDF. Club configuration can propose several default modalities; older single-modality records remain compatible.
+4. Choose **Guardar e gerar ficha** to save and download the completed license PDF. The medical PDF can be generated from the process. Review the PDFs before using them. The PDFs remain editable. Signatures, medical declarations and physician decisions are left blank. Photos are not embedded.
+5. Record incoming payments, including their date, method and receipt reference. Partial payments and negative refund entries are supported.
+6. Under **Digitalizações finais e comprovativos**, attach the final signed and stamped license form, medical certificate, photo, guardian authorization or payment evidence. PDF, JPEG and PNG are accepted up to 20 MB each. Uploads are stored per process and never overwrite previous uploads. Selecting the signed/stamped category confirms receipt; signatures are not electronically verified. Medical exam dates and validity must be entered manually. The Mod.06 template has not been supplied.
+7. Select ready processes in **Licenças 2027** and create a submission batch after actually sending the documents to FPVL. Sending is recorded manually; the application does not email or upload documents.
+8. Under **Envios à FPVL**, record payments already made to the federation. Federation amounts exclude the club fee and are separate from incoming pilot payments.
+9. Open submitted processes to record card arrival, delivery date and the person who collected the card.
+
+Open an ongoing process and choose **Cancelar processo**, then enter the reason. Its documents and payment history remain available under **Cancelados**, and **Reabrir processo** resumes the same record. Cancellation excludes it from active dashboard totals, actionable filters, new batches and prior-year reference choices. It prevents new positive payments, document uploads, PDF generation and card changes until reopened; refunds already made can still be recorded as negative payments. A submitted cancellation preserves its batch and federation amounts: handle withdrawal and financial corrections with the federation separately. Completed processes with cards delivered cannot be cancelled. Cancellation and reopening are recorded in the audit history and included in annual exports.
+
+Dialog close controls are an accessible **×**. Action buttons use green for new records/processes, blue for editing, red for process cancellation and neutral colors for close/download/navigation. Ordinary save actions retain the club accent color.
+
+## Source handling
+
+- Select a local `.xlsx` or `.xlsm` file using the supported `PILOTOS` layout: header row 2, named records from row 3. Macros are never executed. The source is never overwritten.
+- Personal data from columns A:R and qualifications from T:Z are mapped in `app/importer.py`. Column S is labelled for deletion and is excluded. Membership formulas in AA and legacy selection/total columns AB:BB are excluded.
+- Source error values and formulas with broken references are reported, not repaired or used to infer applications or payments.
+- The mapped source columns contain no nationality or sex values. Missing data stays blank on source import and can be completed individually.
+- Re-import uses source filename, sheet and row as provenance. It skips rows already imported and never overwrites edited records. Do not reorder the source between imports. General Excel column mapping and changed-source reconciliation are future work.
+- The source file is checked again before an import is committed.
+
+## PDF templates
+
+The originals are organized under `forms/fpvl/2027/v1/` (LP/LA) and `forms/ipdj/2022-12/v1/` (medical). [forms/README.md](forms/README.md) describes the structure and annual update procedure. Each revision carries its field mapping, fee catalog, metadata and checksums. `app/catalog.py` validates options against the selected package. An LP first issue at zero cost is the specific option printed on the form for applicants with a valid LA; confirm that condition manually.
+
+The LP template has disconnected duplicate field objects. Generated copies bind each exact visible field to its canonical form entry. The LA template incorrectly lists document types in its sex dropdown; generated copies correct that list. The originals are preserved. Generated PDF values are reopened and verified against the requested values.
+
+Each process stores personal data, organization details and fees as a snapshot, plus its form-package ID and fingerprint. Saving a draft refreshes its personal/club snapshot without changing its form revision. Submitted preparation snapshots are frozen. Archived packages remain available after a new year/revision is activated. New annual templates and mappings must be validated before use.
+
+If an associate was corrected after preparing a process, its details identify the changed fields. Choose **Atualizar dados para a ficha** to refresh an active unsubmitted draft and its checklist, then regenerate the PDF. Existing signed scans become previous revisions if the PDF data changes. Submitted forms retain their original personal data.
+
+## Annual gifts
+
+The annual present is offered **by the club to associates who have paid at least the positive annual club fee**. Registration alone does not qualify an associate. Reaching the club-fee amount is enough even if federation licensing charges remain outstanding. The default **Ofertas do clube** list and pending counts include only eligible associates.
+
+Record gift delivery separately, identifying the present/variant, date and associate or representative who received it. There is one gift per associate/year, shared across LP/LA processes. Payment does not mark delivery automatically. Refunds and process cancellations recalculate eligibility; older deliveries remain visible under **Entregas a rever**.
+
+For fee-paying associates without a license process, choose **Quota por confirmar → Quota anual** and record the separate club-fee payment. Do not duplicate money already recorded in a license process. Standalone quota payments and eligibility evidence are included in annual exports and full backups, and are never rolled forward by annual base import. See [the club gifts guide](docs/CLUB_GIFTS.md) for rules, thresholds, corrections and exports.
+
+## Storage and backups
+
+Use **Arquivo anual** to download a season ZIP with Excel-readable CSV reports, exact JSON records, scans, form templates and a reusable `renewal-base.json`. Preview and import that base to reuse people and prior choices without bringing old payment or delivery states into new renewals. Existing personal-data corrections are preserved. [Annual archive instructions](docs/ANNUAL_ARCHIVES.md) explain the files and next-season workflow. CSV reports can be viewed in Excel; edited CSV/XLSX files are not round-trip inputs.
+
+A default installation uses `data/club.sqlite3`. Optional private `data/instance.json` configuration can select a database with `{"database":"data/my-club/club.sqlite3"}`; an explicit `--database` / `-Database` argument takes precedence. Custom `-Database` paths keep each club's scans in an adjacent `attachments` folder and uploaded logos in an adjacent `branding` folder. Use **Descarregar base de dados** for a ZIP backup containing the database, change history, attachments, uploaded branding and versioned forms library. Keep the source Excel separately in a protected location.
+
+To restore: stop the relevant server and move its current database directory aside as a preserved copy. Extract the backup's `data` contents into the directory for that club and start it explicitly using `-Database path/to/club.sqlite3`. Preserve the current forms library separately, then restore the backup's `forms` folder alongside the application so its archived packages and registry match the restored processes. Backups use the canonical filename `club.sqlite3`; restore into the intended database directory and select it explicitly. CSV exports are summaries, not full backups.
+
+## Scope and validation
+
+This is a single-computer prototype. It binds only to loopback and uses a session request token. It has no administrator accounts, shared hosting, automated federation delivery, electronic signatures, or email reminders. Uploaded medical scans are retained exactly as supplied; the app does not extract or infer clinical answers. Multi-administrator deployment requires an authentication and hosting implementation.
+
+Run the meaningful workflow and PDF checks with:
+
+```powershell
+python -m unittest discover -s tests -v
+node --check web/app.js
+node --check web/renewal.js
+node --check web/club.js
+node --check web/gifts.js
+node --check web/annual.js
+```
+
+Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

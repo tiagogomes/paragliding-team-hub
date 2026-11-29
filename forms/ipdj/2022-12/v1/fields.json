@@ -1,0 +1,17 @@
+{
+  "MED": {
+    "fields": {
+      "nome": "person.name",
+      "cc": "person.document_number",
+      "datanasc": "computed.birth_date",
+      "nacionalidade": "person.nationality",
+      "morada": "person.address",
+      "cpostal": "person.postal_code",
+      "localidade": "person.city",
+      "telemovel": "person.mobile",
+      "clube": "computed.medical_club_name",
+      "modalidade": "application.discipline"
+    },
+    "repairs": []
+  }
+}

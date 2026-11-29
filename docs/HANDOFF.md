@@ -1,0 +1,48 @@
+# Developer handoff
+
+## Application
+
+Local Portuguese-language paragliding club manager with selective annual license processes, editable PDF generation, signed scan storage, payment/federation/card tracking, club gifts and configurable private club identity. See [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md) and the root [operating guide](../README.md).
+
+## Run and storage
+
+- Python 3.11+ with the dependencies in `requirements.txt`; plain browser frontend with no build step.
+- Start with `Start-ClubManager.ps1` or `python -m app.server`.
+- The default database is `data/club.sqlite3`. A private `data/instance.json` can select a `database` path; `--database` overrides it.
+- Keep each club's database in a separate directory. Adjacent `attachments/` and `branding/` folders store its scans and uploaded logos.
+- New installations contain no club identity, artwork, associate records or selected workbook. Local configuration and data are not repository content.
+
+## Workflow invariants
+
+- Processes are explicitly selected per associate/year/LP or LA; modalities may have multiple selections.
+- Personal, organization and price snapshots preserve the prepared PDF data. Draft refresh is version-checked; submitted snapshots are frozen.
+- The process detail page flags differences from current associate data. **Atualizar dados para a ficha** refreshes an active, unsubmitted draft through normal validation. If PDF data changes, earlier signed scans remain archived and the current signed-form flag is cleared.
+- Payments, document receipt, submission, card arrival/delivery and gift delivery are distinct events. Monetary amounts use integer cents.
+- Cancellation is audited and reversible through reopening. It preserves snapshots, scans, payments and any submitted batch. Completed card-delivered processes cannot cancel.
+- Cancelled processes cannot be edited, receive positive payments, generate PDFs, add scans, join batches or update cards. Refund movements remain possible. Dashboard/actionable filters and reusable annual choices exclude cancellations.
+- Club gifts require net payments reaching a positive same-year club fee; full licensing settlement is unnecessary. Standalone quota movements support associates without licensing processes. Delivery remains separately confirmed, once per associate/year. See [club gifts](CLUB_GIFTS.md).
+
+## Forms and archives
+
+Reviewed original blank forms, field maps, fees, manifests and checksums live under `forms/`. Applications pin a package ID and fingerprint. Keep checksummed JSON files byte-identical; Git attributes disable normalization for them. Read [the form-library guide](../forms/README.md) before adding another year or revision.
+
+Annual ZIP archives contain CSV reports, exact JSON records, scans, uploaded branding and form packages. `renewal-base.json` imports associates and prior choices, preserving existing corrections without rolling payments, evidence or delivery status into new processes. UUIDs provide club/person identity; previews are bound to payload and database state. See [annual archives](ANNUAL_ARCHIVES.md).
+
+Full backups include canonical `data/club.sqlite3`, attachments, uploaded branding and forms. Restoration should select the restored database explicitly; annual base import is not an exact database restore.
+
+## Validation
+
+```powershell
+python -m unittest discover -s tests -v
+node --check web/app.js
+node --check web/renewal.js
+node --check web/gifts.js
+node --check web/club.js
+node --check web/annual.js
+```
+
+Tests use temporary databases and synthetic associates. For manual browser QA, use a separate database directory and port. The form tests exercise the actual blank templates and field values; rendered outputs should also be reviewed when adapting a package.
+
+## Deployment limits
+
+The prototype binds to loopback. The embedded request token is not user authentication. Named users, permissions, shared hosting, automatic cross-browser updates and comprehensive concurrency/idempotency controls are pending. Read [deployment and security](DEPLOYMENT_AND_SECURITY.md) before enabling network access. Medical scans and identity records require private storage and deliberate access/retention policies.

@@ -1,0 +1,75 @@
+{
+  "LP": {
+    "fields": {
+      "F03_LP_nome": "person.name",
+      "F03_LP_morada": "person.address",
+      "F03_LP_Loc": "person.city",
+      "F03_LP_Nacionalidade": "person.nationality",
+      "F03_LP_DOCID": "person.document_number",
+      "F03_LP_DOCTIPO": "person.document_type",
+      "F03_LP_SEXO": "person.sex",
+      "F03_LP_NIF": "person.nif",
+      "F03_LP_Habilit": "person.education",
+      "F03_LP_profiss": "person.profession",
+      "F03_LP_tel1": "person.home_phone",
+      "F03_LP_tel2": "person.mobile",
+      "F03_LP_tel3": "person.work_phone",
+      "F03_LP_email": "person.email",
+      "F03_LP_CP1": "computed.cp1",
+      "F03_LP_CP2": "computed.cp2",
+      "F03_LP_data_nasc": "computed.birth_date",
+      "F03_LP_nome_clube": "club.club_name",
+      "F03_LP_LP_num": "computed.license_number"
+    },
+    "discipline_fields": {
+      "Parapente": "F03_LP_PP",
+      "Paramotor": "F03_LP_PM",
+      "Asa Delta": "F03_LP_AD",
+      "Parakite": "F03_LP_PK"
+    },
+    "repairs": [
+      "bind_visible_lp_fields"
+    ],
+    "sex_field": null
+  },
+  "LA": {
+    "fields": {
+      "F05_LA_Nome": "person.name",
+      "F05_LA_Morada": "person.address",
+      "F05_LA_localidade": "person.city",
+      "F05_LA_nacionalidade": "person.nationality",
+      "F05_LA_DocId": "person.document_number",
+      "F05_LA_DocIdTipo": "person.document_type",
+      "F05_LA_SEXO": "person.sex",
+      "F05_LA_NIF": "person.nif",
+      "F05_LA_habilitacoes": "person.education",
+      "F05_LA_profiss": "person.profession",
+      "F05_LA_tel1": "person.home_phone",
+      "F05_LA_tel2": "person.mobile",
+      "F05_LA_tel3": "person.work_phone",
+      "F05_LA_email": "person.email",
+      "F05_LA_cp1": "computed.cp1",
+      "F05_LA_cp2": "computed.cp2",
+      "F05_LA_data_nasc": "computed.birth_date",
+      "F04_LA_escola": "club.school_name",
+      "F05_LA_licescola_num": "club.school_license",
+      "F05_LA_licescola_ano": "club.school_year",
+      "F05_LA_Instr_resp_curso": "application.instructor",
+      "F05_LA_instr_resp_nolic": "application.instructor_license",
+      "F05_LA_data_ini_curso": "computed.course_start",
+      "F05_LA_data_ex_t": "computed.theory_exam",
+      "F05_LA_data_ex_p": "computed.practical_exam",
+      "F05_LA_ComoConheceuMod": "application.discovery"
+    },
+    "discipline_fields": {
+      "Parapente": "F05_LA_PP",
+      "Paramotor": "F05_LA_PM",
+      "Asa Delta": "F05_LA_AD",
+      "Parakite": "F05_LA_PK"
+    },
+    "repairs": [
+      "correct_sex_choices"
+    ],
+    "sex_field": "F05_LA_SEXO"
+  }
+}

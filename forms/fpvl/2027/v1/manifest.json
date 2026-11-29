@@ -1,0 +1,35 @@
+{
+  "id": "fpvl/2027/v1",
+  "federation": "fpvl",
+  "year": 2027,
+  "revision": "v1",
+  "status": "validated",
+  "validation_note": "Real templates verified with synthetic data; fields, widgets and visual output reviewed.",
+  "fees": {
+    "file": "fpvl/2027/v1/fees.json",
+    "sha256": "615395d092c731a4c9ed71c8087d85aaba042e568fa16ebb3cafc36e36da1324"
+  },
+  "templates": {
+    "LP": {
+      "file": "fpvl/2027/v1/LP.pdf",
+      "original_filename": "Formulario_03_LP_2027.pdf",
+      "sha256": "958a9fa665ca702458f4bb8a9640450418a94e3cb3c190d0634c1f0d74c9755f",
+      "mapping": "fpvl/2027/v1/fields.json",
+      "mapping_sha256": "7d639a156f17347c483b0210bd1c52a96156b0c9d8c8e0531ba4c6ee13cda041"
+    },
+    "LA": {
+      "file": "fpvl/2027/v1/LA.pdf",
+      "original_filename": "Formulario_05_LA_2027.pdf",
+      "sha256": "9b7c2ba4f9237a40d78513a728e504936fee4dfac588a42f8c71488c1838e7ee",
+      "mapping": "fpvl/2027/v1/fields.json",
+      "mapping_sha256": "7d639a156f17347c483b0210bd1c52a96156b0c9d8c8e0531ba4c6ee13cda041"
+    },
+    "MED": {
+      "file": "ipdj/2022-12/v1/medical.pdf",
+      "original_filename": "FormularioExameMedicoDdesportivo122022.pdf",
+      "sha256": "f11dcc46b6ad84d910791c6c81d00e408e604d5542c2a9035dcf7b670efdd8cb",
+      "mapping": "ipdj/2022-12/v1/fields.json",
+      "mapping_sha256": "4e3060de5f18f53d741c98f67260daa11712f14c615644e3292dad5120349e14"
+    }
+  }
+}

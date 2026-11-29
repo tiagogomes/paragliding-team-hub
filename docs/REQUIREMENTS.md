@@ -1,0 +1,68 @@
+# Requirements and workflow
+
+Updated: 2026-11-29.
+
+## Purpose
+
+Manage a Portuguese paragliding club's associates and selectively prepare annual pilot/student licensing applications. Reuse permanent associate data while recording each year's choices, fees, documents, payments, federation submissions, card deliveries and gifts.
+
+## Product requirements
+
+1. Import the existing Excel associate register without running its macros or changing its original contents.
+2. Keep all associates in the register. Not every associate renews a license every year. Create a license process only for an explicitly selected person, year and license type.
+3. Guide the administrator through selecting the associate, checking personal data, choosing issue/renewal topics and club fee, reviewing the total and generating the filled PDF.
+4. Support LP (pilot), LA (student) and identification prefill for the sports medical examination form.
+5. Calculate the amount the associate owes from the selected federation topics plus the club fee. Keep amounts and payment history attached to that annual process.
+6. Attach the final scanned documents containing real signatures and club stamps. The generated draft and returned signed scan are separate artifacts.
+7. Track incoming payments, federation submissions, outgoing federation payments, license-card arrival and delivery to the pilot.
+8. Track gifts offered by the club to associates who paid at least the positive annual club fee, including the present, delivery date and associate/representative who received it. Registration alone is insufficient; reaching the club fee qualifies even while federation fees remain outstanding.
+9. Configure club identity, logos, theme and operational defaults privately for each installation. No specific club branding is bundled.
+10. Support two people working during renewal day: one processing renewals and another tracking payments. Both need to see the same shared data. This shared workflow is proposed and is not yet delivered.
+11. Preserve project knowledge in Markdown files.
+
+## Implemented renewal workflow
+
+1. Select one associate, LP/LA and discipline for the supported 2027 template set.
+2. Confirm or correct the associate's personal information. On successful completion, corrections update the associate register and the process snapshot in one database transaction.
+3. Select exactly one main issue/renewal option and any supported optional topics. Enter or accept the configurable club fee.
+4. Review the itemized total, save the process and download the completed editable PDF for review.
+5. Obtain the actual signatures and club stamps, then upload the returned scan. No signatures, stamps, clinical declarations or physician decisions are fabricated by the app.
+6. Complete document checks and incoming payments. Record medical exam date/validity manually. For minors, record the guardian/Mod.06 requirement.
+7. After actually sending the documents, record a federation batch containing ready processes. The app does not send documents to FPVL.
+8. Record payments already made to the federation separately from money collected from associates.
+9. Record card receipt, delivery date and the collector's identity.
+
+## Business invariants
+
+- One application per associate/year/type. LP and LA may both exist for the same associate/year.
+- One gift from the club per associate/year, shared across LP/LA processes. Eligibility requires net payment reaching a positive club fee in an active same-year process, or a separately recorded standalone annual-fee payment. Associates without license processes can qualify through standalone fees. See [CLUB_GIFTS.md](CLUB_GIFTS.md).
+- Permanent personal data and annual application choices are separate.
+- An application may select several modalities (Parapente, Paramotor, Asa Delta and Parakite). At least one is required. LP/LA PDFs tick every selected modality; medical identification lists the selection. Club defaults may also select several modalities.
+- Federation prices come from the supplied 2027 forms. Club fees are configurable and editable per application.
+- Application totals and balance are calculated in integer euro cents. Partial payments and negative refund/reversal entries are supported.
+- Outgoing federation totals exclude club membership fees.
+- Paid does not imply submitted, medically complete, card delivered or gift delivered.
+- Existing applications preserve personal, organization and price snapshots. Saving a draft refreshes its snapshot; submitted preparation details are frozen.
+- Changing PDF data after attaching a signed form marks that form as an earlier preparation revision and clears its current signed-form completion flag. Previous scans remain available.
+- Uploading a signed/stamped category is the administrator's receipt confirmation, not cryptographic signature validation.
+- Gift states are pending, delivered, declined and not applicable. Pending/delivered/declined require current quota-payment eligibility; delivery also requires a date and recipient. Default lists and pending counts include eligible associates only. Refund/cancellation changes eligibility without erasing delivery history; exceptions appear for review. Changing a campaign preserves saved gift-item records.
+
+## Club configuration
+
+Current settings include official/short club names, medical-form short name, NIF, address, contacts, school information, pilot/student club fees, discipline, default instructor/license, logos/emblem, accent colour and chosen workbook filename.
+
+New databases start empty with a generic profile and no associates, logos or selected workbook. Existing configured club settings are preserved on upgrade. The app is one club per database/instance, not a hosted multi-tenant service.
+
+## Boundaries and outstanding product choices
+
+Ongoing processes can be cancelled with a reason and reopened later. Cancellation preserves snapshots, scans, payments and any federation batch; submitted withdrawals and refunds require separate administrative handling. Cancelled processes are excluded from active work and prior-season choice suggestions, but remain in history and exports. Delivered-card processes are completed and cannot cancel. Dialog close controls use ×; create, edit and cancellation actions have distinct colors.
+
+Annual work can be saved to a season ZIP with Excel-readable CSV tables, exact JSON records, scans and form packages. Importing its reusable base adds missing associates and preserves existing corrections. Previous license selections can be explicitly applied to a new process using current prices; no payments, signatures, medical validity, submissions, card deliveries or gift deliveries are rolled forward. Associates remain individually selected for renewal. See [ANNUAL_ARCHIVES.md](ANNUAL_ARCHIVES.md).
+
+- Licensing forms and fee catalog are currently FPVL 2027 only. Configuring another club does not support a different federation or future year's templates automatically.
+- Importing another club currently requires the same validated PILOTOS layout. Arbitrary column mapping is not implemented.
+- Photos can be stored as attachments but are not embedded in the generated license PDF.
+- Mod.06 is tracked, but its template has not been supplied.
+- Authentication, administrator roles and live cross-browser updates remain proposed work.
+- A private local-network deployment is a proposed option for two operators at the same venue; implementation and access policies remain pending.
+- Exact account permissions, access outside renewal day, backup destination and retention policy remain undecided.

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="club-token" content="__TOKEN__">
+  <title>Club Manager</title><link id="club-favicon" rel="icon" type="image/png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/brand.css"><link id="club-theme" rel="stylesheet" href="/theme.css">
+  <script src="/club.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/renewal.js" defer></script>
+  <script src="/gifts.js" defer></script>
+  <script src="/annual.js" defer></script>
+</head>
+<body>
+  <aside>
+    <a href="#overview" class="brand" data-view="overview" aria-label="Gestão do clube"><img id="club-logo" alt="" hidden><strong id="club-wordmark">Club Manager</strong><span>Gestão do clube</span></a>
+    <div class="nav-label">ÁREA DE GESTÃO</div>
+    <nav aria-label="Navegação principal">
+      <button data-view="overview">Visão geral</button><button data-view="people">Associados</button>
+      <button data-view="applications">Licenças 2027</button><button data-view="batches">Envios à FPVL</button>
+      <button data-view="gifts">Ofertas do clube</button>
+      <button data-view="annual">Arquivo anual</button>
+      <button data-view="settings">Importação e definições</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="dot"></span> Base de dados local<small>Época de licenciamento 2027</small></div>
+  </aside>
+  <main>
+    <header><img id="club-header-logo" alt="" class="header-logo" hidden><span id="club-header-name">Gestão do clube</span><span class="season">MODELOS FPVL 2027</span></header>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section id="content" aria-label="Conteúdo principal"><p>A carregar…</p></section>
+  </main>
+  <dialog id="modal"><div id="modal-content"></div></dialog>
+</body>
+</html>

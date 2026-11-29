@@ -1,0 +1,13 @@
+{
+  "issuer": "IPDJ",
+  "edition": "2022-12",
+  "revision": "v1",
+  "template": {
+    "file": "ipdj/2022-12/v1/medical.pdf",
+    "original_filename": "FormularioExameMedicoDdesportivo122022.pdf",
+    "sha256": "f11dcc46b6ad84d910791c6c81d00e408e604d5542c2a9035dcf7b670efdd8cb",
+    "mapping": "ipdj/2022-12/v1/fields.json",
+    "mapping_sha256": "4e3060de5f18f53d741c98f67260daa11712f14c615644e3292dad5120349e14"
+  },
+  "notes": "Identification-only prefill. Shared by license seasons; clinical and physician fields remain blank."
+}

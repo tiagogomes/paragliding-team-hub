@@ -1,0 +1,133 @@
+import json
+from io import BytesIO
+from pathlib import Path
+import re
+import sqlite3
+import tempfile
+from threading import Thread
+import unittest
+import zipfile
+from pypdf import PdfWriter
+from PIL import Image
+from urllib.error import HTTPError
+from urllib.request import Request, ProxyHandler, build_opener
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from app.server import make_handler
+from app.store import Store
+
+
+class HttpTests(unittest.TestCase):
+    def test_local_session_api_and_consistent_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / 'test.sqlite3')
+            server = HTTPServer(('127.0.0.1', 0), BaseHTTPRequestHandler)
+            port = server.server_port
+            server.RequestHandlerClass = make_handler(store, port)
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            opener = build_opener(ProxyHandler({}))
+            root = f'http://127.0.0.1:{port}'
+            try:
+                with opener.open(root) as response:
+                    html = response.read().decode()
+                    self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
+                token = re.search('name="club-token" content="([^"]+)"', html).group(1)
+                with self.assertRaises(HTTPError) as denied:
+                    opener.open(root + '/api/state')
+                self.assertEqual(denied.exception.code, 403)
+                headers = {'X-Club-Token': token, 'Content-Type': 'application/json'}
+                with self.assertRaises(HTTPError) as missing_workbook:
+                    opener.open(Request(root + '/api/import/preview', headers=headers))
+                self.assertEqual(missing_workbook.exception.code, 400)
+                with opener.open(Request(root + '/api/settings', data=json.dumps({'club_name':'Clube HTTP','accent_color':'#315599','default_club_fee_lp':'12'}).encode(), headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with opener.open(root + '/theme.css') as response:
+                    self.assertIn(b'#315599', response.read())
+                request = Request(root + '/api/people', data=json.dumps({'name': 'Pessoa de teste'}).encode(), headers=headers)
+                with opener.open(request) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with self.assertRaises(HTTPError) as unpaid_gift:
+                    opener.open(Request(root+'/api/gifts',data=json.dumps({'person_id':1,'year':2027,'gift_name':'Boné','status':'pending'}).encode(),headers=headers))
+                self.assertEqual(unpaid_gift.exception.code,400)
+                with opener.open(Request(root+'/api/club-fee-payments',data=json.dumps({'person_id':1,'year':2027,'fee':'20','amount':'20','paid_date':'2026-11-29','method':'Numerário'}).encode(),headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with opener.open(Request(root + '/api/state', headers=headers)) as response:
+                    state = json.load(response)
+                    self.assertEqual(len(state['people']), 1)
+                    self.assertEqual(state['applications'], [])
+                    self.assertTrue(state['gift_eligibility'][0]['eligible'])
+                with opener.open(Request(root + '/api/backup', headers=headers)) as response:
+                    backup = response.read()
+                db = sqlite3.connect(':memory:')
+                db.deserialize(backup)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM people').fetchone()[0], 1)
+                db.close()
+                with self.assertRaises(HTTPError) as forged:
+                    opener.open(Request(root + '/', headers={'Host': 'untrusted.example'}))
+                self.assertEqual(forged.exception.code, 403)
+                # Exercise multipart parsing and a backup that includes the stored scan.
+                payload = {'person_id': 1, 'kind': 'LP', 'options': ['renew'], 'discipline': 'Parapente', 'club_fee': '25'}
+                with opener.open(Request(root + '/api/applications', data=json.dumps(payload).encode(), headers=headers)) as response:
+                    aid = json.load(response)['id']
+                pdf = PdfWriter()
+                pdf.add_blank_page(width=595, height=842)
+                buf = BytesIO()
+                pdf.write(buf)
+                scan = buf.getvalue()
+                boundary = 'ClubTestBoundary'
+                body = (f'--{boundary}\r\nContent-Disposition: form-data; name="application_id"\r\n\r\n{aid}\r\n'
+                        f'--{boundary}\r\nContent-Disposition: form-data; name="category"\r\n\r\nsigned_license\r\n'
+                        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="signed.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode() + scan + f'\r\n--{boundary}--\r\n'.encode()
+                upload_headers = {**headers, 'Content-Type': 'multipart/form-data; boundary=' + boundary}
+                with opener.open(Request(root + '/api/attachments', data=body, headers=upload_headers)) as response:
+                    attachment_id = json.load(response)['id']
+                with opener.open(Request(root + f'/api/attachment?id={attachment_id}', headers=headers)) as response:
+                    self.assertEqual(response.read(), scan)
+                logo = BytesIO()
+                Image.new('RGB',(30,10),'blue').save(logo,'PNG')
+                logo_raw = logo.getvalue()
+                logo_body = (f'--{boundary}\r\nContent-Disposition: form-data; name="slot"\r\n\r\nlogo\r\n'
+                             f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="club.png"\r\nContent-Type: image/png\r\n\r\n').encode() + logo_raw + f'\r\n--{boundary}--\r\n'.encode()
+                with opener.open(Request(root + '/api/club-logos', data=logo_body, headers=upload_headers)) as response:
+                    logo_path = json.load(response)['path']
+                with opener.open(root + logo_path) as response:
+                    self.assertEqual(response.read(), logo_raw)
+                with opener.open(Request(root + '/api/backup/full', headers=headers)) as response:
+                    archive = zipfile.ZipFile(BytesIO(response.read()))
+                self.assertIn('data/club.sqlite3', archive.namelist())
+                scans = [n for n in archive.namelist() if n.startswith('data/attachments/')]
+                self.assertEqual(len(scans), 1)
+                self.assertEqual(archive.read(scans[0]), scan)
+                self.assertEqual(archive.read('data' + logo_path), logo_raw)
+                self.assertIn('forms/fpvl/2027/v1/LP.pdf',archive.namelist())
+                self.assertIn('forms/ipdj/2022-12/v1/medical.pdf',archive.namelist())
+                with opener.open(Request(root + '/api/annual/export?year=2027', headers=headers)) as response:
+                    annual = zipfile.ZipFile(BytesIO(response.read()))
+                self.assertEqual(annual.read('documentos/' + scans[0].rsplit('/',1)[1]), scan)
+                base = json.loads(annual.read('renewal-base.json'))
+                with opener.open(Request(root + '/api/annual-base/preview', data=json.dumps({'base':base}).encode(), headers=headers)) as response:
+                    preview = json.load(response)
+                self.assertEqual(preview['preserved'],1)
+                with opener.open(Request(root + '/api/annual-base/commit', data=json.dumps({'base':base,'preview_token':preview['preview_token']}).encode(), headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with self.assertRaises(HTTPError) as denied_annual:
+                    opener.open(root + '/api/annual/export?year=2027')
+                self.assertEqual(denied_annual.exception.code,403)
+                app = store.application(aid)
+                cancel_payload = json.dumps({'id':aid,'version':app['version'],'reason':'Desistência de teste'}).encode()
+                with opener.open(Request(root+'/api/applications/cancel',data=cancel_payload,headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                with self.assertRaises(HTTPError) as cancelled_pdf:
+                    opener.open(Request(root+f'/api/pdf?id={aid}',headers=headers))
+                self.assertEqual(cancelled_pdf.exception.code,400)
+                app = store.application(aid)
+                with opener.open(Request(root+'/api/applications/reopen',data=json.dumps({'id':aid,'version':app['version']}).encode(),headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()
+
+
+if __name__ == '__main__':
+    unittest.main()

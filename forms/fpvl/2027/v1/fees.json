@@ -1,0 +1,77 @@
+{
+  "LP": [
+    {
+      "id": "issue",
+      "label": "1.ª emissão (com LA válida)",
+      "cents": 0,
+      "field": "F03_LP_1emiss_sseg",
+      "base": true
+    },
+    {
+      "id": "renew",
+      "label": "Revalidação (inclui seguro)",
+      "cents": 22500,
+      "field": "F03_LP_reval_VL",
+      "base": true
+    },
+    {
+      "id": "ranking",
+      "label": "Desconto Campeonato Nacional (ano anterior)",
+      "cents": -2500,
+      "field": "F03_LP_desc_rank"
+    },
+    {
+      "id": "ippi",
+      "label": "IPPI Card / 2.ª via",
+      "cents": 2000,
+      "field": "F03_LP_outras"
+    },
+    {
+      "id": "ap",
+      "label": "Reforço acidentes pessoais",
+      "cents": 4000,
+      "field": "F03_LP_Opcional_AP"
+    },
+    {
+      "id": "tandem",
+      "label": "Seguro RC bi-lugar",
+      "cents": 6000,
+      "field": "F03_LP_Opcional_RCBL"
+    },
+    {
+      "id": "rc1",
+      "label": "Extensão RC fora UE, 30 dias",
+      "cents": 2000,
+      "field": "F03_LP_Opcional_RC1"
+    },
+    {
+      "id": "rc2",
+      "label": "Extensão RC fora UE com aumento de capital",
+      "cents": 6000,
+      "field": "F03_LP_Opcional_RC2"
+    }
+  ],
+  "LA": [
+    {
+      "id": "issue",
+      "label": "1.ª emissão (inclui seguro)",
+      "cents": 22500,
+      "field": "F05_LA_1EcS",
+      "base": true
+    },
+    {
+      "id": "renew",
+      "label": "Revalidação (inclui seguro)",
+      "cents": 17000,
+      "field": "F05_LA_RVcS",
+      "base": true
+    },
+    {
+      "id": "quarter",
+      "label": "4.º trimestre (inclui seguro)",
+      "cents": 9000,
+      "field": "F05_LA_4T",
+      "base": true
+    }
+  ]
+}
