@@ -50,6 +50,8 @@ class ShippingTests(unittest.TestCase):
 
     def test_federation_receives_neither_club_fee_nor_shipping_and_submitted_costs_freeze(self):
         aid=self.store.save_application(self.payload(home_delivery=True))
+        out=io.BytesIO();pdf=PdfWriter();pdf.add_blank_page(width=595,height=842);pdf.write(out)
+        save_attachment(self.store,aid,'exame-final.pdf','medical',out.getvalue())
         self.store.payment({'application_id':aid,'amount':'250','paid_date':'2026-11-28','method':'Numerário'})
         self.assertEqual(self.store.application(aid)['blockers'],[])
         bid=self.store.batch({'ids':[aid],'name':'Lote','sent_date':'2026-11-28'})

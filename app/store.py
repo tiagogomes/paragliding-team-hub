@@ -224,6 +224,8 @@ class Store:
                 out.append('Dados em falta: ' + field)
         if app['kind'] == 'LP' and 'renew' in app['options'] and not p.get('license_number'):
             out.append('Número de licença em falta')
+        if not any(f['category']=='medical' for f in app.get('attachments',[])):
+            out.append('Exame médico final assinado por anexar')
         if not app.get('medical_date') or not app.get('medical_expiry'):
             out.append('Atestado médico anexado: confirme a data do exame e a validade' if app.get('medical_received') else 'Atestado médico por registar (data e validade)')
         elif app['medical_expiry'] < (app.get('submitted_date') or date.today().isoformat()):
@@ -405,6 +407,12 @@ class Store:
                 app['submitted_date'] = data['sent_date']
                 if app['batch'] or self.blockers(app):
                     raise ValueError(f'Processo {app["id"]} já enviado ou com pendências. Reveja os dados e documentos.')
+                from .attachments import attachment
+                medical = next(f for f in app['attachments'] if f['category']=='medical')
+                try:
+                    attachment(self, medical['id'])
+                except (OSError, ValueError):
+                    raise ValueError(f'Processo {app["id"]}: o exame médico final anexado está em falta ou foi alterado. Volte a anexar o documento final.')
             batch_id = db.execute('INSERT INTO batches(name,sent_date,reference) VALUES(?,?,?)',
                                   (data['name'], data['sent_date'], str(data.get('reference', '')))).lastrowid
             for app in apps:

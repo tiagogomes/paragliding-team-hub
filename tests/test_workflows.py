@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+from app.attachments import save_attachment
 from app.catalog import validate_options
 from app.importer import inspect_workbook
 from app.pdf_forms import generate, field_values
@@ -36,8 +37,13 @@ class WorkflowTests(unittest.TestCase):
 
     def paid_application(self):
         aid = self.store.save_application(self.application())
+        self.attach_medical(aid)
         self.store.payment({'application_id': aid, 'amount': '250', 'paid_date': '2026-11-28', 'method': 'Transferência', 'reference': 'TESTE'})
         return aid
+
+    def attach_medical(self, aid):
+        out=BytesIO();pdf=PdfWriter();pdf.add_blank_page(width=595,height=842);pdf.write(out)
+        return save_attachment(self.store,aid,'exame-final.pdf','medical',out.getvalue())
 
     def test_prices_and_mutually_exclusive_options(self):
         self.assertEqual(sum(x['cents'] for x in validate_options('LP', ['renew', 'ranking', 'ippi'])), 22000)
@@ -97,6 +103,7 @@ class WorkflowTests(unittest.TestCase):
             payload=self.application(kind)
             payload.update({'photo_received':False,'instructor':'Instrutor teste','instructor_license':'1'})
             aid=self.store.save_application(payload)
+            self.attach_medical(aid)
             total=self.store.application(aid)['total_cents']
             self.store.payment({'application_id':aid,'amount':str(total/100),'paid_date':'2026-11-28','method':'Transferência'})
             app=self.store.application(aid)
@@ -120,6 +127,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(field_values('LP',refreshed['snapshot'],refreshed,refreshed['organization'])['F03_LP_SEXO'],'Masculino')
         with self.assertRaises(ValueError):self.store.refresh_application_person({'id':aid,'version':old['version']})
         self.store.payment({'application_id':aid,'amount':'250','paid_date':'2026-11-28','method':'Transferência'})
+        self.attach_medical(aid)
         self.store.batch({'ids':[aid],'name':'Lote','sent_date':'2026-11-28'})
         sent=self.store.application(aid)
         self.store.save_person({'id':self.pid,**PERSON,'sex':'Feminino'})

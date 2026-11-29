@@ -95,6 +95,8 @@ An uploaded signed form only satisfies the current preparation when its revision
 
 Entering a medical certificate's issue/exam date proposes an expiry six calendar months later. The target date uses the last available day when necessary (for example, 31 August → 28/29 February). You can override the expiry to match the certificate. Saved expiry dates are retained; **Calcular seis meses** explicitly reapplies the default. Without an issue date, no expiry is invented. The same default applies on save when an issue date is supplied with blank validity.
 
+Before sending an LP/LA process to FPVL, upload the **final signed medical exam** under **Exame médico final assinado (obrigatório para envio)**. Recording its dates alone is insufficient. The submission checks that this attachment exists and its stored file is unchanged. Draft preparation can be saved before upload. Quota-only renewals require no medical exam, and photos remain optional.
+
 ## Annual gifts
 
 To renew only club membership, choose **Novo processo → Renovar só quota do clube**, or use **Quotas do clube**. Select the associate/year and record the annual fee payment. This skips LP/LA choices, medical/document checks, PDF generation, card shipping and federation steps. The default amount uses the annual pilot/club-only fee in club settings and can be adjusted before the first payment. The quota screen shows standalone payments, refunds, balances and a CSV export for the selected year. Reaching the annual fee makes the associate eligible for the club gift without creating a license process. See [quota-only renewals](docs/PROCESS_CHARGES.md#quota-only-renewals).

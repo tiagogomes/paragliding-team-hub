@@ -22,6 +22,7 @@ class CancellationTests(unittest.TestCase):
         pdf=PdfWriter();pdf.add_blank_page(width=595,height=842)
         buf=io.BytesIO();pdf.write(buf);self.scan=buf.getvalue()
         save_attachment(self.store,self.aid,'assinado.pdf','signed_license',self.scan)
+        save_attachment(self.store,self.aid,'exame-final.pdf','medical',self.scan)
 
     def tearDown(self):
         self.temp.cleanup()
