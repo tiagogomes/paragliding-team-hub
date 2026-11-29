@@ -85,7 +85,7 @@ function renderOptions(a){
   estimate();
 }
 function currentFormCatalog(){const id=$('[name=template_package]')?.value||state.form_package.id;return state.catalogs[id]||state.catalog;}
-function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100));}
+function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100)+shippingAmount());}
 async function download(path,name){const res=await fetch(path,{headers:{'X-Club-Token':token}});if(!res.ok){const e=await res.json();throw new Error(e.error);}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function action(name,id){
   if(name==='medical-details'){const a=state.applications.find(x=>x.id===Number(id));showWizard(a);setWizardStep(3);return;}
@@ -140,9 +140,10 @@ document.addEventListener('click',async event=>{
   const el=event.target.closest('[data-action]');if(!el)return;el.disabled=true;
   try{await action(el.dataset.action,el.dataset.id);}catch(e){if($('#modal').open)$('#modal-error').textContent=e.message;else notify(e.message,true);}finally{el.disabled=false;}
 });
-document.addEventListener('input',event=>{if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(event.target.name==='club_fee')estimate();});
+document.addEventListener('input',event=>{if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(['club_fee','shipping_fee'].includes(event.target.name))estimate();});
 document.addEventListener('keydown',event=>{if(event.target.id==='license-year'&&event.key==='Enter'){event.preventDefault();try{selectLicenseYear(event.target.value);}catch(e){notify(e.message,true);}}});
 document.addEventListener('change',event=>{
+  if(event.target.name==='home_delivery')syncShipping();
   if(event.target.id==='gift-status'){giftStatus=event.target.value;renderGiftResults();}
   if(event.target.id==='gift-eligibility'){giftEligibilityFilter=event.target.value;renderGiftResults();}
   if(event.target.id==='gift-renewing'){giftRenewing=event.target.value;renderGiftResults();}
@@ -167,6 +168,7 @@ document.addEventListener('submit',async event=>{
     const routes={'cancellation-form':'/api/applications/cancel','person-form':'/api/people','settings-form':'/api/settings','application-form':'/api/applications','payment-form':'/api/payments','card-form':'/api/cards','batch-form':'/api/batches','federation-payment-form':'/api/federation-payments','gift-form':'/api/gifts','gift-campaign-form':'/api/gift-campaigns'};
     if(form.getAttribute('id')==='settings-form')data.default_disciplines=[...form.querySelectorAll('[name=default_disciplines]:checked')].map(el=>el.value);
     if(form.getAttribute('id')==='application-form')data.disciplines=[...form.querySelectorAll('[name=disciplines]:checked')].map(el=>el.value);
+    if(form.getAttribute('id')==='application-form'){data.home_delivery=form.elements.home_delivery.checked;data.shipping_fee=data.home_delivery?form.elements.shipping_fee.value:'0.00';}
     if(form.getAttribute('id')==='application-form'){data.options=[...form.querySelectorAll('[name=options]:checked')].map(el=>el.value);data.year=Number(form.elements.year.value);['signed_form_received','photo_received','guardian_received'].forEach(k=>data[k]=form.elements[k].checked);data.person_updates={};personalKeys.forEach(k=>data.person_updates[k]=form.elements['person_'+k].value);}
     if(form.getAttribute('id')==='batch-form')data.ids=data.ids.split(',').map(Number);
     if(data.id)data.id=Number(data.id);else delete data.id;

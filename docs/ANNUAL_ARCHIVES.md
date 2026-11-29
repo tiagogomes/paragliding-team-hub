@@ -6,6 +6,7 @@ The archive contains:
 
 - `associados.csv`: all current associates, personal details and stable IDs.
 - `processos.csv`, `topicos-e-quota.csv`, `pagamentos.csv`: selected-year processes, itemized charges, club fees and incoming payments/refunds.
+- Process and itemized charge reports also include optional home delivery/postage and separate federation, club and shipping amounts. Neither club fees nor postage contribute to federation obligations. Shipping is preserved in annual records but is not rolled forward through base import.
 - `lotes.csv`, `pagamentos-federacao.csv`: batches connected to those processes and their federation payments. A batch can span years; its totals describe the whole batch.
 - `ofertas.csv`: that year's saved gifts from the club to associates.
 - `quotas-sem-licenca.csv`, `elegibilidade-ofertas.csv`: standalone annual-fee movements and current gift eligibility evidence. Only net payment reaching the positive annual fee establishes eligibility; gift delivery is recorded separately.

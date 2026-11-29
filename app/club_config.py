@@ -8,7 +8,7 @@ DEFAULTS = {
     'club_address': '', 'club_postal_code': '', 'club_city': '', 'club_email': '', 'club_phone': '',
     'school_name': '', 'school_license': '', 'school_year': '2027',
     'default_discipline': 'Parapente', 'default_disciplines': ['Parapente'], 'default_instructor': '', 'default_instructor_license': '',
-    'default_club_fee_lp': '0.00', 'default_club_fee_la': '0.00',
+    'default_club_fee_lp': '0.00', 'default_club_fee_la': '0.00', 'default_shipping_fee': '0.00',
     'logo': '', 'header_logo': '', 'emblem': '', 'accent_color': '#334155', 'import_workbook': '',
 }
 LOGO_SLOTS = {'logo', 'header_logo', 'emblem'}
@@ -32,10 +32,10 @@ def validate_settings(data, current):
     selected = data.get('default_disciplines', data.get('default_discipline', current.get('default_disciplines', clean['default_discipline'])))
     clean['default_disciplines'] = normalize_disciplines(selected)
     clean['default_discipline'] = clean['default_disciplines'][0]
-    for key in ['default_club_fee_lp', 'default_club_fee_la']:
+    for key in ['default_club_fee_lp', 'default_club_fee_la', 'default_shipping_fee']:
         amount = cents(clean[key])
         if amount < 0:
-            raise ValueError('A quota predefinida não pode ser negativa.')
+            raise ValueError('As quotas e os portes predefinidos não podem ser negativos.')
         clean[key] = f'{amount // 100}.{amount % 100:02d}'
     if any(not valid_logo(clean[key]) for key in LOGO_SLOTS):
         raise ValueError('Selecione um logótipo disponível ou carregue uma imagem.')

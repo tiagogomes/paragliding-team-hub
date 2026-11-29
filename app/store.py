@@ -40,6 +40,11 @@ def dates(data, keys):
             date.fromisoformat(data[key])
 
 
+def charge_recipient(charge):
+    # Existing snapshots have no recipient field: classify their original IDs.
+    return charge.get('recipient', {'club':'club','shipping':'shipping'}.get(charge['id'],'federation'))
+
+
 class Store:
     def __init__(self, path):
         self.path = Path(path)
@@ -186,6 +191,8 @@ class Store:
         data.pop('data')
         data['snapshot'] = json.loads(row['snapshot'])
         data.setdefault('preparation_revision', 1)
+        data.setdefault('home_delivery',False)
+        data.setdefault('shipping_fee','0.00')
         data['disciplines'] = application_disciplines(data)
         data['person'] = self.person(row['person_id'], db)
         data['payments'] = [dict(x) for x in db.execute('SELECT * FROM payments WHERE application_id=? ORDER BY id', (application_id,))]
@@ -196,6 +203,9 @@ class Store:
         batch = db.execute('SELECT b.* FROM batches b JOIN batch_members m ON m.batch_id=b.id WHERE m.application_id=?', (application_id,)).fetchone()
         data['batch'] = dict(batch) if batch else None
         data['total_cents'] = sum(x['cents'] for x in data['charges'])
+        data['federation_cents'] = sum(x['cents'] for x in data['charges'] if charge_recipient(x)=='federation')
+        data['club_cents'] = sum(x['cents'] for x in data['charges'] if charge_recipient(x)=='club')
+        data['shipping_cents'] = sum(x['cents'] for x in data['charges'] if charge_recipient(x)=='shipping')
         data['paid_cents'] = sum(x['amount_cents'] for x in data['payments'])
         data['balance_cents'] = data['total_cents'] - data['paid_cents']
         data['blockers'] = self.blockers(data)
@@ -274,9 +284,21 @@ class Store:
         club = cents(data.get('club_fee', defaults['default_club_fee_' + kind.lower()]))
         if club < 0:
             raise ValueError('A quota não pode ser negativa.')
+        home_delivery = data.get('home_delivery',existing.get('home_delivery',False) if existing else False)
+        if not isinstance(home_delivery,bool):
+            raise ValueError('Indique se pretende o envio do cartão para casa.')
+        shipping_default = existing['shipping_fee'] if existing and existing.get('home_delivery') else defaults['default_shipping_fee']
+        shipping = cents(data.get('shipping_fee',shipping_default))
+        if shipping < 0:
+            raise ValueError('Os portes não podem ser negativos.')
+        if not home_delivery:
+            shipping = 0
         clean.update({'options': data['options'], 'club_fee': str(Decimal(club) / 100), 'organization': self.settings(),
+                      'home_delivery':home_delivery, 'shipping_fee':str(Decimal(shipping)/100),
                       'template_package': package['id'], 'template_fingerprint': package['fingerprint'],
-                      'charges': [{**x, 'source': package['id']} for x in items] + ([{'id': 'club', 'label': 'Quota do clube', 'cents': club, 'source': 'Administrator'}] if club else [])})
+                      'charges': [{**x, 'source': package['id'],'recipient':'federation'} for x in items]
+                      + ([{'id': 'club', 'label': 'Quota do clube', 'cents': club, 'source': 'Administrator','recipient':'club'}] if club else [])
+                      + ([{'id':'shipping','label':'Portes de envio do cartão para casa','cents':shipping,'source':'Administrator','recipient':'shipping'}] if shipping else [])})
         with self.connect() as db:
             person = self.person(int(data['person_id']), db)
             updates = data.get('person_updates')
@@ -425,7 +447,7 @@ class Store:
     def batch_summary(self, row, db):
         batch = dict(row)
         applications = [self.application(r[0], db) for r in db.execute('SELECT application_id FROM batch_members WHERE batch_id=?', (row['id'],))]
-        batch['expected_cents'] = sum(c['cents'] for a in applications for c in a['charges'] if c['id'] != 'club')
+        batch['expected_cents'] = sum(a['federation_cents'] for a in applications)
         batch['payments'] = [dict(r) for r in db.execute('SELECT * FROM federation_payments WHERE batch_id=? ORDER BY id', (row['id'],))]
         batch['paid_cents'] = sum(p['amount_cents'] for p in batch['payments'])
         batch['balance_cents'] = batch['expected_cents'] - batch['paid_cents']

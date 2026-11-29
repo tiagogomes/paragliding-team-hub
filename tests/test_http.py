@@ -67,13 +67,18 @@ class HttpTests(unittest.TestCase):
                     opener.open(Request(root + '/', headers={'Host': 'untrusted.example'}))
                 self.assertEqual(forged.exception.code, 403)
                 # Exercise multipart parsing and a backup that includes the stored scan.
-                payload = {'person_id': 1, 'kind': 'LP', 'options': ['renew'], 'discipline': 'Parapente', 'club_fee': '25'}
+                payload = {'person_id': 1, 'kind': 'LP', 'options': ['renew'], 'discipline': 'Parapente', 'club_fee': '25','home_delivery':True,'shipping_fee':'2.50'}
                 with opener.open(Request(root + '/api/applications', data=json.dumps(payload).encode(), headers=headers)) as response:
                     aid = json.load(response)['id']
+                app=store.application(aid)
+                self.assertEqual((app['federation_cents'],app['club_cents'],app['shipping_cents'],app['total_cents']),(22500,2500,250,25250))
                 with opener.open(Request(root+'/api/export?year=2028',headers=headers)) as response:
                     self.assertEqual(len(response.read().decode('utf-8-sig').splitlines()),1)
                 with opener.open(Request(root+'/api/export?year=2027',headers=headers)) as response:
-                    self.assertEqual(len(response.read().decode('utf-8-sig').splitlines()),2)
+                    exported=response.read().decode('utf-8-sig')
+                    self.assertEqual(len(exported.splitlines()),2)
+                    self.assertIn('Portes EUR',exported)
+                    self.assertIn('225.00;25.00;2.50;Envio para casa',exported)
                 pdf = PdfWriter()
                 pdf.add_blank_page(width=595, height=842)
                 buf = BytesIO()

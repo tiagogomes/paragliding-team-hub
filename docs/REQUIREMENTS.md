@@ -42,7 +42,8 @@ Select the licensing year from the sidebar before preparing processes. The navig
 - An application may select several modalities (Parapente, Paramotor, Asa Delta and Parakite). At least one is required. LP/LA PDFs tick every selected modality; medical identification lists the selection. Club defaults may also select several modalities.
 - Federation prices come from the supplied 2027 forms. Club fees are configurable and editable per application.
 - Application totals and balance are calculated in integer euro cents. Partial payments and negative refund/reversal entries are supported.
-- Outgoing federation totals exclude club membership fees.
+- Outgoing federation totals include only federation licensing topics and exclude both club membership fees and shipping. Associate totals include all three components, shown separately.
+- Card shipping to the associate's home is optional per process. The club profile defines a non-negative default; the administrator can override it per pilot's process, including zero. No home-delivery selection means zero shipping. Existing/submitted snapshots are preserved, and annual base import does not roll shipping forward. See [PROCESS_CHARGES.md](PROCESS_CHARGES.md).
 - Paid does not imply submitted, medically complete, card delivered or gift delivered.
 - Existing applications preserve personal, organization and price snapshots. Saving a draft refreshes its snapshot; submitted preparation details are frozen.
 - Changing PDF data after attaching a signed form marks that form as an earlier preparation revision and clears its current signed-form completion flag. Previous scans remain available.

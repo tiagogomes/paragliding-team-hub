@@ -16,6 +16,7 @@ function showWizard(a={}){
   const selectedPackage=a.id?state.form_packages.find(p=>p.id===a.template_package):selectedFormPackage();
   if(!selectedPackage)throw new Error(`Não existem formulários e preços validados para ${licenseYear}. Adicione o conjunto oficial deste ano antes de preparar a licença.`);
   const selectedDisciplines=a.disciplines||(a.discipline?a.discipline.split(' / '):state.settings.default_disciplines);
+  const proposedShipping=a.home_delivery?a.shipping_fee:state.settings.default_shipping_fee;
   a={kind:'LP',year:licenseYear,template_package:selectedPackage.id,person_id:'',options:['renew'],discipline:state.settings.default_discipline,club_fee:state.settings.default_club_fee_lp,instructor:state.settings.default_instructor,instructor_license:state.settings.default_instructor_license,...a};
   renewalStep=0;
   modal(a.id?`Rever preparação · processo #${a.id} · ${a.year}`:`Preparar renovação / emissão · ${a.year}`,`
@@ -32,6 +33,9 @@ function showWizard(a={}){
       <fieldset data-renewal-step="1" hidden><legend>Confirme os dados para a ficha</legend><p class="subtle">As correções são guardadas no registo do associado quando concluir esta preparação.</p><div class="fields" id="renewal-personal"></div></fieldset>
       <fieldset data-renewal-step="2" hidden><legend>Escolha os tópicos e a quota do clube</legend><div id="options"></div>
         ${input('club_fee','Quota do clube (€) — indique o valor, mesmo se for zero',a.club_fee,'number')}
+        <div class="section-title">Entrega do cartão</div>${check('home_delivery','O piloto pretende receber o cartão em casa',a.home_delivery)}
+        ${input('shipping_fee','Portes deste piloto (€)',proposedShipping,'number')}
+        <p class="audit-note">A quota e os portes ficam separados dos valores a pagar à FPVL. Pode ajustar os portes neste processo, incluindo zero para envio gratuito.</p>
         <div class="summary-total"><span>Total previsto</span><span id="estimated-total"></span></div>
         <div id="student-fields"></div>
       </fieldset>
@@ -46,6 +50,7 @@ function showWizard(a={}){
       <div class="modal-footer wizard-footer">${button('Cancelar','close')}${button('Anterior','wizard-back','','wizard-back')}${button('Continuar','wizard-next','','primary wizard-next')}<button type="submit" class="btn primary wizard-finish" hidden>Guardar e gerar ficha</button></div>
     </form>`);
   wizardPersonal();renderOptions(a);$('[name=club_fee]').min='0';$('[name=club_fee]').required=true;
+  syncShipping();
   $('[name=person_id]').required=true;
   setWizardStep(0);
 }
@@ -75,9 +80,12 @@ function moveWizard(direction){
 function wizardReview(){
   const kind=$('[name=kind]').value,selected=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value),fee=Math.round(Number($('[name=club_fee]').value||0)*100);
   const items=currentFormCatalog()[kind].filter(x=>selected.includes(x.id));
+  const shipping=shippingAmount(),federation=items.reduce((n,x)=>n+x.cents,0);
   const missing=personalKeys.filter(k=>['name','birth_date','address','postal_code','city','document_type','document_number','nationality','sex','nif'].includes(k)&&!$(`[name=person_${k}]`).value.trim());
-  $('#renewal-review').innerHTML=`<h3>${esc($('[name=person_name]').value)} · ${kind} · ${$('[name=year]').value}</h3>${items.map(x=>`<div class="detail-line"><span>${esc(x.label)}</span><strong>${money(x.cents)}</strong></div>`).join('')}<div class="detail-line"><span>Quota do clube</span><strong>${money(fee)}</strong></div><div class="summary-total"><span>Total a pagar pelo associado</span><span>${money(items.reduce((n,x)=>n+x.cents,0)+fee)}</span></div>${missing.length?`<div class="notice">Dados por completar antes de usar a ficha final: ${missing.map(k=>esc(labels[k])).join(', ')}. Pode voltar à etapa 2 para os preencher.</div>`:''}`;
+  $('#renewal-review').innerHTML=`<h3>${esc($('[name=person_name]').value)} · ${kind} · ${$('[name=year]').value}</h3>${items.map(x=>`<div class="detail-line"><span>${esc(x.label)}</span><strong>${money(x.cents)}</strong></div>`).join('')}<div class="detail-line"><span>Total para a FPVL (apenas licenciamento)</span><strong>${money(federation)}</strong></div><div class="detail-line"><span>Quota do clube (não enviada à FPVL)</span><strong>${money(fee)}</strong></div><div class="detail-line"><span>Portes (não enviados à FPVL)</span><strong>${money(shipping)}</strong></div><p class="audit-note">${$('[name=home_delivery]').checked?'Envio do cartão para a morada do associado: '+esc($('[name=person_address]').value)+', '+esc($('[name=person_postal_code]').value)+' '+esc($('[name=person_city]').value):'Entrega do cartão pelo clube, sem portes.'}</p><div class="summary-total"><span>Total a pagar pelo associado</span><span>${money(federation+fee+shipping)}</span></div>${missing.length?`<div class="notice">Dados por completar antes de usar a ficha final: ${missing.map(k=>esc(labels[k])).join(', ')}. Pode voltar à etapa 2 para os preencher.</div>`:''}`;
 }
+function shippingAmount(){return $('[name=home_delivery]')?.checked?Math.round(Number($('[name=shipping_fee]').value||0)*100):0;}
+function syncShipping(){const fee=$('[name=shipping_fee]');if(!fee)return;fee.disabled=!$('[name=home_delivery]').checked;fee.required=!fee.disabled;fee.min='0';estimate();}
 function renewalAttachments(a){return `<div class="section-title">Digitalizações finais e comprovativos</div><p class="subtle">Anexe a ficha final com as assinaturas e carimbos. Pode juntar outros documentos do mesmo processo. A fotografia é opcional e não impede o envio. Cada upload guarda uma versão separada.</p>${a.attachments.length?`<div class="scan-list">${a.attachments.map(f=>`<div class="scan-row"><div><strong>${esc(f.original_name)}</strong><small class="row-note">${esc(scanLabels[f.category])}${f.category==='signed_license'&&f.preparation_revision!==a.preparation_revision?' · Preparação anterior da ficha':''} · ${(f.size/1024/1024).toFixed(2)} MB · ${esc(f.uploaded_at.slice(0,10))}</small></div>${button('Descarregar','attachment-download',f.id,'small')}</div>`).join('')}</div>`:'<div class="notice">Ainda não existem documentos anexados a este processo.</div>'}<form id="attachment-form" enctype="multipart/form-data"><input type="hidden" name="application_id" value="${a.id}"><div class="fields">${select('category','Documento',Object.entries(scanLabels),'signed_license')}<label>Ficheiro digitalizado<input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required></label></div><p class="audit-note">PDF, JPEG ou PNG, até 20 MB. Selecionar “Ficha final assinada e carimbada” confirma a receção dessa ficha. A aplicação não verifica assinaturas nem carimbos.</p><div class="modal-footer"><button class="btn primary" type="submit">Anexar documento</button></div></form>`;}
 function applicationForm(id,personId){
   const a=state.applications.find(x=>x.id===Number(id));
@@ -96,7 +104,10 @@ function applicationForm(id,personId){
     <ol class="process-steps">${['Ficha preparada','Assinar e anexar','Documentos e pagamento','Envio à FPVL','Cartão recebido','Cartão entregue'].map((label,i)=>`<li class="${i<step?'complete':i===step?'current':''}">${esc(label)}</li>`).join('')}</ol>
     <div class="actions">${!a.batch?button('Rever preparação','edit-application',a.id):''}${button('Gerar ficha preenchida','pdf',a.id)}${button('Gerar formulário médico','medical-pdf',a.id)}${!a.card_delivered_date?button('Cancelar processo','cancel-application',a.id):''}</div>
     <div class="section-title">Valor a pagar pelo associado</div>${a.charges.map(x=>`<div class="detail-line"><span>${esc(x.label)}</span><strong>${money(x.cents)}</strong></div>`).join('')}
-    <div class="summary-total"><span>Total (federação + quota)</span><span>${money(a.total_cents)}</span></div>
+    <div class="detail-line"><span>Para a FPVL — apenas licenciamento</span><strong>${money(a.federation_cents)}</strong></div>
+    <p class="audit-note">Quota do clube: ${money(a.club_cents)} · Portes: ${money(a.shipping_cents)}. Estes valores não são incluídos no pagamento à federação.</p>
+    <p class="subtle">${a.home_delivery?'Envio do cartão para casa · '+esc(a.snapshot.address)+', '+esc(a.snapshot.postal_code)+' '+esc(a.snapshot.city):'Entrega do cartão pelo clube, sem portes.'}</p>
+    <div class="summary-total"><span>Total do associado (FPVL + quota + portes)</span><span>${money(a.total_cents)}</span></div>
     ${a.blockers.length?`<ul class="blockers">${a.blockers.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'<div class="notice info">Dados, documentos e pagamento confirmados. O processo pode ser incluído num lote de envio.</div>'}
     ${giftForApplication(a)}
     ${renewalAttachments(a)}

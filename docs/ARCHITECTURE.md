@@ -39,6 +39,8 @@ Updated: 2026-11-29. This describes the implemented prototype, not the proposed 
 
 SQLite foreign keys are enabled per connection. Amounts use integer cents. Associate and application data are primarily JSON columns. Application/gift version checks provide some stale-edit detection; they are not comprehensive concurrency control for every entity. There are no users, login sessions or audit actor identities yet.
 
+Process JSON stores `home_delivery` and `shipping_fee`. Charges have a `recipient` category (`federation`, `club` or `shipping`); legacy charge IDs provide backward-compatible classification. Application state exposes `federation_cents`, `club_cents` and `shipping_cents`. Federation batch obligations sum only `federation_cents`, while incoming associate balances include all charges. Club settings provide `default_shipping_fee`; opting into home delivery proposes that default and allows an override without repricing saved processes.
+
 ## Storage and isolation
 
 - Default database: `data/club.sqlite3`. Optional private `data/instance.json` may specify its `database` path; command-line selection takes precedence.
@@ -79,6 +81,6 @@ The frontend loads `/api/state` on startup and after its own successful mutation
 
 ## Verification history
 
-The current regression suite passed 50 Python tests plus the JavaScript year-selection checks. Coverage includes optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+The current regression suite passed 57 Python tests plus the JavaScript year-selection checks. Coverage includes optional home-delivery shipping and federation charge separation, optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
 
 Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

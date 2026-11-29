@@ -167,14 +167,15 @@ def make_handler(store, port):
                     export_season = year_number(year_param[0]) if year_param else None
                     text = StringIO(newline='')
                     writer = csv.writer(text, delimiter=';')
-                    writer.writerow(['Processo', 'Ano', 'Tipo', 'Nome', 'Total EUR', 'Pago EUR', 'Saldo EUR', 'Lote', 'Envio', 'Receção cartão', 'Entrega cartão', 'Entregue a', 'Cancelado em', 'Motivo cancelamento'])
+                    writer.writerow(['Processo', 'Ano', 'Tipo', 'Nome', 'Total EUR', 'Pago EUR', 'Saldo EUR', 'Lote', 'Envio', 'Receção cartão', 'Entrega cartão', 'Entregue a', 'Cancelado em', 'Motivo cancelamento', 'FPVL EUR', 'Quota EUR', 'Portes EUR', 'Entrega do cartão'])
                     for a in store.state()['applications']:
                         if export_season is not None and a['year'] != export_season:
                             continue
                         row = [a['id'], a['year'], a['kind'], a['snapshot']['name'],
                                f'{a["total_cents"]/100:.2f}', f'{a["paid_cents"]/100:.2f}', f'{a["balance_cents"]/100:.2f}',
                                a['batch']['name'] if a['batch'] else '', a.get('submitted_date', ''),
-                               a.get('card_received_date', ''), a.get('card_delivered_date', ''), a.get('delivered_to', ''), a.get('cancelled_at',''), a.get('cancellation_reason','')]
+                               a.get('card_received_date', ''), a.get('card_delivered_date', ''), a.get('delivered_to', ''), a.get('cancelled_at',''), a.get('cancellation_reason',''),
+                               f'{a["federation_cents"]/100:.2f}',f'{a["club_cents"]/100:.2f}',f'{a["shipping_cents"]/100:.2f}', 'Envio para casa' if a['home_delivery'] else 'Entrega pelo clube']
                         writer.writerow([("'" + str(v)) if isinstance(v, str) and v.lstrip().startswith(('=', '+', '-', '@')) else v for v in row])
                     return self.reply(b'\xef\xbb\xbf' + text.getvalue().encode('utf-8'), 'text/csv; charset=utf-8', filename='processos.csv')
                 if parsed.path == '/api/backup':

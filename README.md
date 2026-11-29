@@ -34,6 +34,8 @@ You can view any year from 2000 to 2100. Preparing a new license requires a vali
 
 Open **Importação e definições → Configuração do clube**. Set the official and short club names, medical-form short name, address, NIF, contact details, school license, pilot/student club fees, default discipline and instructor details. Defaults are proposed in new applications and can be adjusted per process. Existing processes keep their snapshots until explicitly saved again, and submitted processes remain frozen.
 
+Set the default home-delivery shipping price alongside the annual club fees. In a pilot's preparation, opt into **envio do cartão para casa** and adjust the shipping amount for that process, including zero for free shipping. Without that option, shipping costs are zero. The associate pays licensing + club fee + optional shipping; FPVL batch totals include **only federation licensing topics**, excluding both the club fee and shipping. [Process charges and shipping](docs/PROCESS_CHARGES.md) explains defaults, snapshots and exports.
+
 Choose the main logo, header logo, emblem and accent colour. Upload PNG/JPEG logos up to 5 MB for a different club, or use a text name without images. Uploaded logos are stored alongside that club's database and included in full backups. No club names or artwork are bundled; upload branding for each private installation.
 
 For another club, start a separate database directory. For example:

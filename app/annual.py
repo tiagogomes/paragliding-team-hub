@@ -9,7 +9,7 @@ from copy import deepcopy
 from datetime import date, datetime
 from pathlib import Path
 from uuid import UUID
-from .store import PERSON_FIELDS, dates, now
+from .store import PERSON_FIELDS, dates, now, charge_recipient
 from .disciplines import normalize_disciplines
 
 
@@ -69,11 +69,11 @@ def export_year(store, year, out):
             bundle.writestr('renewal-base.json', json_bytes(base))
             bundle.writestr('year-data.json', json_bytes(record))
             bundle.writestr('associados.csv', csv_bytes(state['people'], ['id', 'external_id'] + PERSON_FIELDS))
-            app_fields = ['id','person_id','year','kind','disciplines','options','charges','club_fee','total_cents',
+            app_fields = ['id','person_id','year','kind','disciplines','options','charges','club_fee','home_delivery','shipping_fee','federation_cents','club_cents','shipping_cents','total_cents',
                           'paid_cents','balance_cents','submitted_date','card_received_date','card_delivered_date','delivered_to','template_package','cancelled_at','cancellation_reason']
             bundle.writestr('processos.csv', csv_bytes(apps, app_fields))
-            charges = [{**c, 'application_id': a['id']} for a in apps for c in a['charges']]
-            bundle.writestr('topicos-e-quota.csv', csv_bytes(charges, ['application_id','id','label','cents']))
+            charges = [{**c, 'recipient':charge_recipient(c), 'application_id': a['id']} for a in apps for c in a['charges']]
+            bundle.writestr('topicos-e-quota.csv', csv_bytes(charges, ['application_id','id','label','recipient','cents']))
             payments = [{**p, 'application_id': a['id']} for a in apps for p in a['payments']]
             bundle.writestr('pagamentos.csv', csv_bytes(payments, ['id','application_id','amount_cents','paid_date','method','reference','created_at']))
             bundle.writestr('ofertas.csv', csv_bytes(gifts, ['person_id','year','gift_name','variant','status','delivered_date','collected_by','notes']))
