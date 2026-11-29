@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from PIL import Image
 from pypdf import PdfWriter
-from app.attachments import attachment, save_attachment, validate_scan
+from app.attachments import attachment, save_attachment, storage_filename, validate_scan
 from app.store import Store
 
 
@@ -45,6 +45,31 @@ class AttachmentTests(unittest.TestCase):
         for bad in [b'', b'<script>not a scan</script>', b'%PDF-broken', b'\x89PNG\r\n\x1a\ninvalid']:
             with self.assertRaises(ValueError):
                 validate_scan(bad)
+
+    def test_required_document_storage_names(self):
+        app = self.store.application(self.aid)
+        app['person_updates'] = {'license_number': 'PT/12345'}
+        self.store.save_application(app)
+        out = BytesIO()
+        writer = PdfWriter()
+        writer.add_blank_page(width=595, height=842)
+        writer.write(out)
+        for category, label in [('signed_license', 'form'), ('medical', 'exam')]:
+            aid = save_attachment(self.store, self.aid, 'original.pdf', category, out.getvalue())
+            item, raw = attachment(self.store, aid)
+            self.assertRegex(item['storage_name'], rf'^PT_12345_{label}_2027_[a-f0-9]{{32}}\.pdf$')
+            self.assertEqual(item['original_name'], 'original.pdf')
+            self.assertEqual(raw, out.getvalue())
+            self.assertTrue((self.store.path.parent / 'attachments' / item['storage_name']).is_file())
+
+    def test_name_fallback_and_safe_filename_components(self):
+        app = {'year': 2027, 'snapshot': {'name': 'João / Silva ..', 'license_number': ''}}
+        self.assertRegex(storage_filename(app, 'medical', '.png'), r'^Joao_Silva_exam_2027_[a-f0-9]{32}\.png$')
+        app['snapshot']['license_number'] = ' /.. '
+        self.assertTrue(storage_filename(app, 'signed_license', '.jpg').startswith('Joao_Silva_form_'))
+        app['snapshot']['name'] = ''
+        self.assertTrue(storage_filename(app, 'medical', '.pdf').startswith('pilot_exam_'))
+        self.assertRegex(storage_filename(app, 'other', '.pdf'), r'^[a-f0-9]{32}\.pdf$')
 
     def test_renewal_person_updates_are_transactional(self):
         app = self.store.application(self.aid)

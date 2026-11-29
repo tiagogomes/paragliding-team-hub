@@ -3,6 +3,8 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
+import re
+import unicodedata
 import warnings
 from PIL import Image
 from pypdf import PdfReader
@@ -40,6 +42,19 @@ def validate_scan(raw):
     return ('image/jpeg', '.jpg') if fmt == 'JPEG' else ('image/png', '.png')
 
 
+def storage_filename(app, category, suffix):
+    unique = uuid4().hex
+    if category not in ('signed_license', 'medical'):
+        return unique + suffix
+    person = app['snapshot']
+    def safe_part(value):
+        value = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode()
+        return re.sub(r'[^A-Za-z0-9_-]+', '_', value).strip('_-')[:80]
+    identity = safe_part(person.get('license_number')) or safe_part(person.get('name')) or 'pilot'
+    label = 'form' if category == 'signed_license' else 'exam'
+    return f'{identity}_{label}_{app["year"]}_{unique}{suffix}'
+
+
 def save_attachment(store, application_id, filename, category, raw):
     if category not in CATEGORIES:
         raise ValueError('Tipo de documento inválido.')
@@ -48,14 +63,18 @@ def save_attachment(store, application_id, filename, category, raw):
     filename = ''.join(c for c in filename if c.isprintable())[:200] or 'documento' + suffix
     directory = store.path.parent / 'attachments'
     directory.mkdir(parents=True, exist_ok=True)
-    storage_name = uuid4().hex + suffix
-    path = directory / storage_name
+    path = None
+    created = False
     try:
         with store.connect() as db:
             app = store.application(application_id, db)
             if app.get('cancelled_at'):
                 raise ValueError('Reabra o processo antes de anexar novos documentos.')
-            path.write_bytes(raw)
+            storage_name = storage_filename(app, category, suffix)
+            path = directory / storage_name
+            with path.open('xb') as target:
+                created = True
+                target.write(raw)
             attachment_id = db.execute('''INSERT INTO attachments(application_id,original_name,storage_name,category,mime,size,sha256,uploaded_at,preparation_revision)
                 VALUES(?,?,?,?,?,?,?,?,?)''', (application_id, filename, storage_name, category, mime, len(raw), sha256(raw).hexdigest(), now(), app.get('preparation_revision', 1))).lastrowid
             # The category is an administrator's explicit confirmation, not signature recognition.
@@ -68,7 +87,7 @@ def save_attachment(store, application_id, filename, category, raw):
             store.audit(db, 'attach', 'application', application_id, {'attachment_id': attachment_id, 'category': category, 'sha256': sha256(raw).hexdigest()})
         return attachment_id
     except Exception:
-        if path.exists():
+        if created and path.exists():
             path.unlink()
         raise
 

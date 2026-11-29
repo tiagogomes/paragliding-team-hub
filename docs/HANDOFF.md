@@ -10,6 +10,7 @@ Local Portuguese-language paragliding club manager with selective annual license
 - Start with `Start-ClubManager.ps1` or `python -m app.server`.
 - The default database is `data/club.sqlite3`. A private `data/instance.json` can select a `database` path; `--database` overrides it.
 - Keep each club's database in a separate directory. Adjacent `attachments/` and `branding/` folders store its scans and uploaded logos.
+- New signed-license and medical uploads use safe readable filenames: license number (falling back to the process snapshot's pilot name), `form`/`exam`, year and UUID. Other categories and existing uploads retain their previous naming. Original names, attachment IDs and checksum verification remain independent of the disk name.
 - New installations contain no club identity, artwork, associate records or selected workbook. Local configuration and data are not repository content.
 
 ## Workflow invariants

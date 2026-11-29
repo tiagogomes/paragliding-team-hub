@@ -97,6 +97,8 @@ Entering a medical certificate's issue/exam date proposes an expiry six calendar
 
 Before sending an LP/LA process to FPVL, upload the **final signed medical exam** under **Exame médico final assinado (obrigatório para envio)**. Recording its dates alone is insufficient. The submission checks that this attachment exists and its stored file is unchanged. Draft preparation can be saved before upload. Quota-only renewals require no medical exam, and photos remain optional.
 
+New final signed license forms and medical exams are saved under `data/attachments` with readable filenames such as `12345_form_2027_<unique-id>.pdf` and `12345_exam_2027_<unique-id>.pdf`. When the license number is unavailable, the pilot's name is used instead. The year and unique ID distinguish processes and repeated uploads. Existing attachments keep their current filenames; the original upload name is also retained.
+
 ## Annual gifts
 
 To renew only club membership, choose **Novo processo → Renovar só quota do clube**, or use **Quotas do clube**. Select the associate/year and record the annual fee payment. This skips LP/LA choices, medical/document checks, PDF generation, card shipping and federation steps. The default amount uses the annual pilot/club-only fee in club settings and can be adjusted before the first payment. The quota screen shows standalone payments, refunds, balances and a CSV export for the selected year. Reaching the annual fee makes the associate eligible for the club gift without creating a license process. See [quota-only renewals](docs/PROCESS_CHARGES.md#quota-only-renewals).
