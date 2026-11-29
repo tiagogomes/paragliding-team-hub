@@ -22,6 +22,14 @@ The final review and process detail show the federation amount, club fee, shippi
 
 Changes can be made while preparation is unsubmitted. Submitted fee snapshots remain frozen, like the club fee and licensing topics. A shipping-only change does not invalidate a signed license scan when the official PDF fields remain unchanged. Posting, purchasing postage and confirming physical delivery are manual club activities; selecting home delivery does not perform them automatically.
 
+## Quota-only renewals
+
+Choose **Novo processo → Renovar só quota do clube** or open **Quotas do clube**. The workflow asks only for an associate, year, annual fee and payment details. There is no license process, modality, medical examination, signed license form, photo, PDF, shipping or federation submission. This option remains available for years without reviewed license templates.
+
+The proposed fee uses the annual pilot/club-only default in club settings. Adjust it before the first standalone payment; subsequent movements use that person's recorded annual fee. A quota renewal appears in the list after its first payment. Partial payments and negative refunds are supported, with the net paid amount and outstanding balance displayed. A positive annual fee paid in full establishes gift eligibility; delivery of the present remains a separate confirmation.
+
+The list groups standalone movements once per associate/year, including prior entries made through the gift screen. It provides a year-filtered CSV export. Payments already included in a license process must not be registered again here. Standalone quotas are separate from license totals and do not create federation obligations. Their movements are preserved in annual archives and full backups, but annual base import does not roll payment or delivery status forward.
+
 ## History, exports and annual reuse
 
 Older processes default to club collection with zero shipping and retain their original charges. New charges carry explicit recipient categories; older snapshots are classified by their original charge IDs without rewriting historical records.

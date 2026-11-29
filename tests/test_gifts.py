@@ -102,3 +102,15 @@ class GiftTests(unittest.TestCase):
             self.store.payment({'application_id':aid,'amount':'20','paid_date':'2026-11-28','method':'Numerário'})
         self.store.save_gift(self.gift())
         self.assertEqual(len(self.store.state()['gifts']),1)
+
+    def test_quota_only_renewal_for_future_year_needs_no_license_documents_or_forms(self):
+        person=self.store.save_person({'name':'Associado só quota'})
+        self.store.club_fee_payment({'person_id':person,'year':2029,'fee':'20','amount':'20','paid_date':'2028-11-20','method':'Transferência'})
+        self.store.save_gift({'person_id':person,'year':2029,'gift_name':'Boné','status':'pending'})
+        state=self.store.state()
+        self.assertTrue(self.eligibility(person,2029)['eligible'])
+        self.assertEqual(state['applications'],[])
+        self.assertEqual(state['batches'],[])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM attachments').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM federation_payments').fetchone()[0],0)

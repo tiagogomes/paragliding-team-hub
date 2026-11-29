@@ -10,7 +10,7 @@ function initializeLicenseYear(){
 }
 function renderSeasonSelector(){
   initializeLicenseYear();
-  const years=[...new Set([licenseYear,state.form_package.year,...state.form_packages.map(p=>p.year),...state.applications.map(a=>a.year),...state.renewal_bases.map(b=>b.source_year)])].sort((a,b)=>b-a);
+  const years=[...new Set([licenseYear,state.form_package.year,...state.form_packages.map(p=>p.year),...state.applications.map(a=>a.year),...state.renewal_bases.map(b=>b.source_year),...state.club_fee_payments.map(p=>p.year)])].sort((a,b)=>b-a);
   $('#license-year').value=licenseYear;
   $('#license-years').innerHTML=years.map(year=>`<option value="${year}">${state.form_packages.some(p=>p.year===year)?'Modelos disponíveis':'Histórico / referência'}</option>`).join('');
   $('#selected-season-label').textContent='Época de licenciamento '+licenseYear;

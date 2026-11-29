@@ -25,6 +25,7 @@ The licensing year is selected in the sidebar, persisted in browser storage and 
 - Cancellation is audited and reversible through reopening. It preserves snapshots, scans, payments and any submitted batch. Completed card-delivered processes cannot cancel.
 - Cancelled processes cannot be edited, receive positive payments, generate PDFs, add scans, join batches or update cards. Refund movements remain possible. Dashboard/actionable filters and reusable annual choices exclude cancellations.
 - Club gifts require net payments reaching a positive same-year club fee; full licensing settlement is unnecessary. Standalone quota movements support associates without licensing processes. Delivery remains separately confirmed, once per associate/year. See [club gifts](CLUB_GIFTS.md).
+- **Novo processo** offers license or quota-only renewal. `web/quotas.js` exposes standalone annual fees, net payment balances, refunds, CSV and gift actions. It reuses `club_fee_payments`; no application, medical/document requirement, PDF, shipping or federation record is created. It works for any supported year value independently of form availability. The default quota uses `default_club_fee_lp`, adjustable before the first standalone payment.
 
 ## Forms and archives
 
@@ -47,6 +48,7 @@ node --check web/club.js
 node --check web/annual.js
 node --check web/seasons.js
 node tests/test_seasons.js
+node tests/test_quotas.js
 ```
 
 Tests use temporary databases and synthetic associates. For manual browser QA, use a separate database directory and port. The form tests exercise the actual blank templates and field values; rendered outputs should also be reviewed when adapting a package.

@@ -95,6 +95,8 @@ An uploaded signed form only satisfies the current preparation when its revision
 
 ## Annual gifts
 
+To renew only club membership, choose **Novo processo → Renovar só quota do clube**, or use **Quotas do clube**. Select the associate/year and record the annual fee payment. This skips LP/LA choices, medical/document checks, PDF generation, card shipping and federation steps. The default amount uses the annual pilot/club-only fee in club settings and can be adjusted before the first payment. The quota screen shows standalone payments, refunds, balances and a CSV export for the selected year. Reaching the annual fee makes the associate eligible for the club gift without creating a license process. See [quota-only renewals](docs/PROCESS_CHARGES.md#quota-only-renewals).
+
 The annual present is offered **by the club to associates who have paid at least the positive annual club fee**. Registration alone does not qualify an associate. Reaching the club-fee amount is enough even if federation licensing charges remain outstanding. The default **Ofertas do clube** list and pending counts include only eligible associates.
 
 Record gift delivery separately, identifying the present/variant, date and associate or representative who received it. There is one gift per associate/year, shared across LP/LA processes. Payment does not mark delivery automatically. Refunds and process cancellations recalculate eligibility; older deliveries remain visible under **Entregas a rever**.
@@ -124,6 +126,7 @@ node --check web/gifts.js
 node --check web/annual.js
 node --check web/seasons.js
 node tests/test_seasons.js
+node tests/test_quotas.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

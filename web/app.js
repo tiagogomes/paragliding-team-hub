@@ -14,7 +14,7 @@ async function api(path, data) {
 function notify(text, error=false) { $('#message').textContent=text; $('#message').className=error?'error':''; }
 async function reload(){state=await api('/api/state'); render();}
 const button = (label, action, id='', cls='') => {
-  const tone=action==='cancel-application'?'danger':['person','edit-application','refresh-application-person'].includes(action)?'edit':['new-application','person-application','new-person','reopen-application'].includes(action)?'create':'';
+  const tone=action==='cancel-application'?'danger':['person','edit-application','refresh-application-person'].includes(action)?'edit':['new-application','person-application','new-person','reopen-application','new-quota','start-license'].includes(action)?'create':'';
   if(action==='close')return `<button type="button" class="btn icon-close ${cls}" data-action="close" aria-label="Fechar" title="Fechar">×</button>`;
   return `<button type="button" class="btn ${cls} ${tone}" data-action="${action}" data-id="${id}">${esc(label)}</button>`;
 };
@@ -34,7 +34,9 @@ function render(){
   applyClubSettings();
   document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
   const a=applicationsForYear(state.applications,licenseYear).filter(a=>view!=='overview'||!a.cancelled_at), p=state.people;
-  if(view==='annual'){
+  if(view==='quotas'){
+    renderQuotas();
+  } else if(view==='annual'){
     renderAnnual();
   } else if(view==='overview'){
     const unpaid=a.filter(x=>x.balance_cents>0), ready=a.filter(x=>!x.batch&&!x.blockers.length), cards=a.filter(x=>x.card_received_date&&!x.card_delivered_date);
@@ -88,13 +90,18 @@ function currentFormCatalog(){const id=$('[name=template_package]')?.value||stat
 function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100)+shippingAmount());}
 async function download(path,name){const res=await fetch(path,{headers:{'X-Club-Token':token}});if(!res.ok){const e=await res.json();throw new Error(e.error);}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function action(name,id){
+  if(name==='new-quota')return quotaStartForm(id?Number(id):null);
+  if(name==='quota-payment')return clubFeeForm(Number(id),licenseYear);
+  if(name==='quota-gift')return giftForm(Number(id),licenseYear);
+  if(name==='quota-export')return exportQuotas();
+  if(name==='start-license')return applicationForm(null,id?Number(id):undefined);
   if(name==='medical-details'){const a=state.applications.find(x=>x.id===Number(id));showWizard(a);setWizardStep(3);return;}
   if(name==='license-year-apply')return selectLicenseYear($('#license-year').value);
   if(name==='refresh-application-person'){
     const a=state.applications.find(a=>a.id===Number(id));
     await api('/api/applications/refresh-person',{id:a.id,version:a.version});await reload();applicationForm(a.id);notify('Dados do associado atualizados na ficha. Gere novamente o PDF.');return;
   }
-  if(name==='club-fee-payment')return clubFeeForm(Number(id));
+  if(name==='club-fee-payment')return clubFeeForm(Number(id),giftYear);
   if(name==='cancel-application')return cancellationForm(Number(id));
   if(name==='reopen-application'){
     const a=state.applications.find(a=>a.id===Number(id));
@@ -115,8 +122,9 @@ async function action(name,id){
   if(name==='close')return $('#modal').close();
   if(name.startsWith('go-')){view=name.slice(3);search='';filter='all';return render();}
   if(name==='new-person'||name==='person')return personForm(id);
-  if(name==='new-application'||name==='application')return applicationForm(id);
-  if(name==='person-application')return applicationForm(null,Number(id));
+  if(name==='new-application')return renewalChoice();
+  if(name==='application')return applicationForm(id);
+  if(name==='person-application')return renewalChoice(Number(id));
   if(name==='pdf'||name==='medical-pdf')return download(`/api/pdf?id=${id}${name==='medical-pdf'?'&kind=MED':''}`,`${name==='medical-pdf'?'MED':'licenca'}-${state.applications.find(a=>a.id===Number(id)).year}-${id}.pdf`);
   if(name==='export')return download('/api/export?year='+licenseYear,`processos-${licenseYear}.csv`);
   if(name==='backup')return download('/api/backup/full','club-backup-completo.zip');
@@ -161,8 +169,9 @@ document.addEventListener('change',event=>{
 document.addEventListener('submit',async event=>{
   event.preventDefault();const form=event.target, data=Object.fromEntries(new FormData(form));const submit=form.querySelector('[type=submit]');submit.disabled=true;
   try{
+    if(form.getAttribute('id')==='quota-start-form'){clubFeeForm(Number(data.person_id),validLicenseYear(data.year));return;}
       if(form.getAttribute('id')==='annual-import-form'){await previewAnnualBase(form);return;}
-    if(form.getAttribute('id')==='club-fee-form'){await api('/api/club-fee-payments',data);await reload();$('#modal').close();notify('Pagamento da quota registado. Elegibilidade da oferta atualizada.');return;}
+    if(form.getAttribute('id')==='club-fee-form'){await api('/api/club-fee-payments',data);if(view!=='gifts'){licenseYear=validLicenseYear(data.year);giftYear=licenseYear;try{localStorage.setItem('license-year',String(licenseYear));}catch{}view='quotas';}await reload();$('#modal').close();notify('Pagamento da quota registado. Elegibilidade da oferta atualizada.');return;}
     if(form.getAttribute('id')==='club-logo-form'){await uploadClubLogo(form);return;}
     if(form.getAttribute('id')==='attachment-form'){await uploadAttachment(form);return;}
     const routes={'cancellation-form':'/api/applications/cancel','person-form':'/api/people','settings-form':'/api/settings','application-form':'/api/applications','payment-form':'/api/payments','card-form':'/api/cards','batch-form':'/api/batches','federation-payment-form':'/api/federation-payments','gift-form':'/api/gifts','gift-campaign-form':'/api/gift-campaigns'};

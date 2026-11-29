@@ -108,7 +108,7 @@ def make_handler(store, port):
                 if not path.is_file():
                     return self.reply({'error': 'Logótipo não encontrado.'}, status=404)
                 return self.reply(path.read_bytes(), 'image/png' if path.suffix == '.png' else 'image/jpeg')
-            if parsed.path in ['/', '/app.js', '/seasons.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
+            if parsed.path in ['/', '/app.js', '/seasons.js', '/quotas.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
                 name = 'index.html' if parsed.path == '/' else parsed.path[1:]
                 raw = (ROOT / 'web' / name).read_bytes()
                 if name == 'index.html':

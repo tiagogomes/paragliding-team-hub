@@ -22,6 +22,8 @@ Manage a Portuguese paragliding club's associates and selectively prepare annual
 
 ## Implemented renewal workflow
 
+**Novo processo** offers license preparation or **Só quota do clube**. Club-only renewal collects the associate, year, annual fee and payment, and skips all license/document/form/federation/card-shipping steps. Standalone quotas are visible under **Quotas do clube**, with partial payment/refund history, balances, CSV export and gift eligibility. They work without an LP/LA process or matching-year license package.
+
 Select the licensing year from the sidebar before preparing processes. The navigation, dashboard, licenses, CSV export and batch list follow that year. It is remembered per browser; the initial default is the active form package year. Different years can be viewed independently, and new processes use the matching validated package. An unavailable year's official templates/fees must be added and reviewed before license preparation. Existing processes keep their year/package snapshots.
 
 1. Select one associate, LP/LA and discipline for the supported 2027 template set.
