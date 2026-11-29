@@ -55,6 +55,7 @@ class HttpTests(unittest.TestCase):
                     state = json.load(response)
                     self.assertEqual(len(state['people']), 1)
                     self.assertEqual(state['applications'], [])
+                    self.assertEqual([p['year'] for p in state['form_packages']],[2027])
                     self.assertTrue(state['gift_eligibility'][0]['eligible'])
                 with opener.open(Request(root + '/api/backup', headers=headers)) as response:
                     backup = response.read()
@@ -69,6 +70,10 @@ class HttpTests(unittest.TestCase):
                 payload = {'person_id': 1, 'kind': 'LP', 'options': ['renew'], 'discipline': 'Parapente', 'club_fee': '25'}
                 with opener.open(Request(root + '/api/applications', data=json.dumps(payload).encode(), headers=headers)) as response:
                     aid = json.load(response)['id']
+                with opener.open(Request(root+'/api/export?year=2028',headers=headers)) as response:
+                    self.assertEqual(len(response.read().decode('utf-8-sig').splitlines()),1)
+                with opener.open(Request(root+'/api/export?year=2027',headers=headers)) as response:
+                    self.assertEqual(len(response.read().decode('utf-8-sig').splitlines()),2)
                 pdf = PdfWriter()
                 pdf.add_blank_page(width=595, height=842)
                 buf = BytesIO()

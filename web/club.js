@@ -7,8 +7,9 @@ function applyClubSettings(){
   $('.brand').setAttribute('aria-label',name+' — gestão do clube');
   if(s.emblem)$('#club-favicon').href=s.emblem;else $('#club-favicon').removeAttribute('href');
   const theme='/theme.css?color='+encodeURIComponent(s.accent_color);if($('#club-theme').getAttribute('href')!==theme)$('#club-theme').setAttribute('href',theme);
-  $('.season').textContent='MODELOS '+state.form_package.federation.toUpperCase()+' '+state.form_package.year+' · '+state.form_package.revision;
-  $('nav [data-view=applications]').textContent='Licenças '+state.form_package.year;
+  const selected=selectedFormPackage();
+  $('.season').textContent=selected?'MODELOS '+selected.federation.toUpperCase()+' '+selected.year+' · '+selected.revision:'ÉPOCA '+licenseYear+' · MODELOS POR CONFIGURAR';
+  $('nav [data-view=applications]').textContent='Licenças '+licenseYear;
 }
 function logoChoices(slot){const current=state.settings[slot];return [['','Sem imagem (usar nome do clube)'],...(current?.startsWith('/branding/')?[[current,'Imagem carregada deste clube']]:[])];}
 function clubSettingsForm(){const s=state.settings;return `<div class="section-title">Perfil do clube</div><p class="subtle">Estes dados identificam o clube nesta instalação. Para outro clube, inicie uma base de dados separada.</p><form id="settings-form"><div class="fields">

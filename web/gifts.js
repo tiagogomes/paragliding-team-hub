@@ -7,7 +7,7 @@ function giftBadge(status){return `<span class="gift-status ${status}">${giftSta
 function giftRows(year){return state.people.map(person=>({person,record:giftRecord(person.id,year),eligibility:giftEligibility(person.id,year),renewing:state.applications.some(a=>a.person_id===person.id&&a.year===year&&!a.cancelled_at)}));}
 function giftPaymentNote(e){return e.evidence.length?e.evidence.map(x=>`${esc(x.source)}: ${money(x.paid_cents)} pagos / quota ${money(x.fee_cents)}`).join('<br>'):'Sem pagamento de quota confirmado neste ano.';}
 function renderGifts(){
-  if(giftYear===null)giftYear=state.form_package.year;
+  if(giftYear===null)giftYear=licenseYear;
   const rows=giftRows(giftYear),eligible=rows.filter(r=>r.eligibility.eligible),delivered=eligible.filter(r=>r.record?.status==='delivered').length,pending=eligible.filter(r=>!r.record||r.record.status==='pending').length;
   const review=rows.filter(r=>!r.eligibility.eligible&&r.record?.status==='delivered').length;
   $('#content').innerHTML=pageHeading('Ofertas do clube','O clube oferece uma lembrança anual aos associados com a quota anual paga.',button('Definir oferta do clube','gift-campaign','','primary'))+

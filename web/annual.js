@@ -4,7 +4,7 @@ function renderAnnual(){
   $('#content').innerHTML=pageHeading('Arquivo anual','Guarde a época e reutilize a base de associados no próximo ano.')+`
     <div class="grid-two"><div class="panel"><h2>Guardar o trabalho da época</h2>
     <p class="subtle">ZIP com tabelas CSV para Excel, dados completos em JSON, digitalizações anexadas e biblioteca de formulários.</p>
-    <label>Época a guardar<input id="annual-year" type="number" min="2000" max="2100" step="1" value="${state.form_package.year}"></label>
+    <label>Época a guardar<input id="annual-year" type="number" min="2000" max="2100" step="1" value="${licenseYear}"></label>
     <p>${button('Descarregar arquivo anual','annual-export','','primary')}</p>
     <p class="audit-note">Todos os associados são incluídos. Processos, pagamentos e ofertas são da época escolhida. Valores em cêntimos nas colunas *_cents. Os CSV usam UTF-8 e ponto e vírgula; importe identificadores como texto no Excel.</p></div>
     <div class="panel"><h2>Reutilizar uma base anual</h2><p class="subtle">Extraia o ZIP e selecione renewal-base.json. A pré-visualização mostra quantos associados serão adicionados. Os dados de associados já existentes são preservados.</p>

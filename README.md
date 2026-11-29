@@ -28,6 +28,10 @@ Existing installations retain their configured database and club identity.
 
 ## Configure a club or start another club
 
+Choose **Época de licenciamento** in the sidebar and click **Ver ano** (or press Enter). The selected year updates the license navigation label, dashboard, process list, federation batch list and license CSV export. It is remembered in that browser. New processes use this year and its reviewed forms/fees; previous processes retain their original year, revision and prices. Gift and archive screens initially follow the selected year and also have their own year controls.
+
+You can view any year from 2000 to 2100. Preparing a new license requires a validated form/fee package for that year. Unsupported years show a clear notice and cannot silently reuse another year's official PDFs. The supplied real package is currently FPVL 2027; see [the form-library guide](forms/README.md) to add another year.
+
 Open **Importação e definições → Configuração do clube**. Set the official and short club names, medical-form short name, address, NIF, contact details, school license, pilot/student club fees, default discipline and instructor details. Defaults are proposed in new applications and can be adjusted per process. Existing processes keep their snapshots until explicitly saved again, and submitted processes remain frozen.
 
 Choose the main logo, header logo, emblem and accent colour. Upload PNG/JPEG logos up to 5 MB for a different club, or use a text name without images. Uploaded logos are stored alongside that club's database and included in full backups. No club names or artwork are bundled; upload branding for each private installation.
@@ -58,7 +62,7 @@ python -m app.server
 4. Choose **Guardar e gerar ficha** to save and download the completed license PDF. The medical PDF can be generated from the process. Review the PDFs before using them. The PDFs remain editable. Signatures, medical declarations and physician decisions are left blank. Photos are not embedded.
 5. Record incoming payments, including their date, method and receipt reference. Partial payments and negative refund entries are supported.
 6. Under **Digitalizações finais e comprovativos**, attach the final signed and stamped license form, medical certificate, photo, guardian authorization or payment evidence. PDF, JPEG and PNG are accepted up to 20 MB each. Uploads are stored per process and never overwrite previous uploads. Selecting the signed/stamped category confirms receipt; signatures are not electronically verified. Medical exam dates and validity must be entered manually. The Mod.06 template has not been supplied.
-7. Select ready processes in **Licenças 2027** and create a submission batch after actually sending the documents to FPVL. Sending is recorded manually; the application does not email or upload documents.
+7. Select ready processes in **Licenças** and create a submission batch after actually sending the documents to FPVL. Sending is recorded manually; the application does not email or upload documents.
 8. Under **Envios à FPVL**, record payments already made to the federation. Federation amounts exclude the club fee and are separate from incoming pilot payments.
 9. Open submitted processes to record card arrival, delivery date and the person who collected the card.
 
@@ -84,6 +88,8 @@ The LP template has disconnected duplicate field objects. Generated copies bind 
 Each process stores personal data, organization details and fees as a snapshot, plus its form-package ID and fingerprint. Saving a draft refreshes its personal/club snapshot without changing its form revision. Submitted preparation snapshots are frozen. Archived packages remain available after a new year/revision is activated. New annual templates and mappings must be validated before use.
 
 If an associate was corrected after preparing a process, its details identify the changed fields. Choose **Atualizar dados para a ficha** to refresh an active unsubmitted draft and its checklist, then regenerate the PDF. Existing signed scans become previous revisions if the PDF data changes. Submitted forms retain their original personal data.
+
+An uploaded signed form only satisfies the current preparation when its revision matches. If preparation data changes after signing, the detail page explains that the earlier scan remains archived and a signed copy of the current form is needed. A medical scan is acknowledged as uploaded, while its exam date and validity still require manual confirmation; **Completar dados do atestado** opens those fields. Photographs are optional and do not prevent sending pilot or student processes to the federation.
 
 ## Annual gifts
 
@@ -114,6 +120,8 @@ node --check web/renewal.js
 node --check web/club.js
 node --check web/gifts.js
 node --check web/annual.js
+node --check web/seasons.js
+node tests/test_seasons.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

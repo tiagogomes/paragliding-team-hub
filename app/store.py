@@ -190,6 +190,9 @@ class Store:
         data['person'] = self.person(row['person_id'], db)
         data['payments'] = [dict(x) for x in db.execute('SELECT * FROM payments WHERE application_id=? ORDER BY id', (application_id,))]
         data['attachments'] = [dict(x) for x in db.execute('SELECT id,original_name,category,mime,size,sha256,uploaded_at,preparation_revision FROM attachments WHERE application_id=? ORDER BY id DESC', (application_id,))]
+        current_signed = any(f['category']=='signed_license' and f['preparation_revision']==data['preparation_revision'] for f in data['attachments'])
+        data['signed_form_received'] = bool(data.get('signed_form_received') or current_signed)
+        data['medical_received'] = any(f['category']=='medical' for f in data['attachments'])
         batch = db.execute('SELECT b.* FROM batches b JOIN batch_members m ON m.batch_id=b.id WHERE m.application_id=?', (application_id,)).fetchone()
         data['batch'] = dict(batch) if batch else None
         data['total_cents'] = sum(x['cents'] for x in data['charges'])
@@ -211,15 +214,14 @@ class Store:
         if app['kind'] == 'LP' and 'renew' in app['options'] and not p.get('license_number'):
             out.append('Número de licença em falta')
         if not app.get('medical_date') or not app.get('medical_expiry'):
-            out.append('Atestado médico por registar (data e validade)')
+            out.append('Atestado médico anexado: confirme a data do exame e a validade' if app.get('medical_received') else 'Atestado médico por registar (data e validade)')
         elif app['medical_expiry'] < (app.get('submitted_date') or date.today().isoformat()):
             out.append('Atestado médico fora de validade na data de envio')
         elif app['medical_date'] > (app.get('submitted_date') or date.today().isoformat()):
             out.append('O exame médico é posterior à data de envio')
         if not app.get('signed_form_received'):
-            out.append('Ficha assinada por receber')
-        if not app.get('photo_received'):
-            out.append('Fotografia por receber/confirmar')
+            older_signed = any(f['category']=='signed_license' and f['preparation_revision']!=app.get('preparation_revision',1) for f in app.get('attachments',[]))
+            out.append('Ficha assinada da versão atual por receber: a ficha anexada é de uma preparação anterior' if older_signed else 'Ficha assinada por receber')
         if p.get('birth_date'):
             born = date.fromisoformat(p['birth_date'])
             on = date.fromisoformat(app.get('submitted_date') or date.today().isoformat())

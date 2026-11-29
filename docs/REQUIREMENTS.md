@@ -22,6 +22,8 @@ Manage a Portuguese paragliding club's associates and selectively prepare annual
 
 ## Implemented renewal workflow
 
+Select the licensing year from the sidebar before preparing processes. The navigation, dashboard, licenses, CSV export and batch list follow that year. It is remembered per browser; the initial default is the active form package year. Different years can be viewed independently, and new processes use the matching validated package. An unavailable year's official templates/fees must be added and reviewed before license preparation. Existing processes keep their year/package snapshots.
+
 1. Select one associate, LP/LA and discipline for the supported 2027 template set.
 2. Confirm or correct the associate's personal information. On successful completion, corrections update the associate register and the process snapshot in one database transaction.
 3. Select exactly one main issue/renewal option and any supported optional topics. Enter or accept the configurable club fee.
@@ -45,6 +47,9 @@ Manage a Portuguese paragliding club's associates and selectively prepare annual
 - Existing applications preserve personal, organization and price snapshots. Saving a draft refreshes its snapshot; submitted preparation details are frozen.
 - Changing PDF data after attaching a signed form marks that form as an earlier preparation revision and clears its current signed-form completion flag. Previous scans remain available.
 - Uploading a signed/stamped category is the administrator's receipt confirmation, not cryptographic signature validation.
+- A signed-license upload for the current preparation revision satisfies receipt even if a later draft save unchecks the manual receipt checkbox. Earlier signed revisions remain archived and explicitly require a signed copy of the current preparation after PDF data changes.
+- A medical scan confirms its attachment, but exam date and validity must still be entered and reviewed manually. The checklist distinguishes an uploaded scan needing dates from an absent medical record.
+- Photographs are optional supporting attachments and never block LP/LA submission to the federation. Their receipt may still be tracked.
 - Gift states are pending, delivered, declined and not applicable. Pending/delivered/declined require current quota-payment eligibility; delivery also requires a date and recipient. Default lists and pending counts include eligible associates only. Refund/cancellation changes eligibility without erasing delivery history; exceptions appear for review. Changing a campaign preserves saved gift-item records.
 
 ## Club configuration

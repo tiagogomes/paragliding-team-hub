@@ -14,10 +14,13 @@ Local Portuguese-language paragliding club manager with selective annual license
 
 ## Workflow invariants
 
+The licensing year is selected in the sidebar, persisted in browser storage and used by dashboard/list/export/batch views and new preparations. `web/seasons.js` selects the active package when its year matches; otherwise it selects the latest reviewed revision for the requested year. The backend uses the same preference when no package ID is supplied. Missing-year packages block preparation with an explicit message. Changing the selected year never changes saved processes.
+
 - Processes are explicitly selected per associate/year/LP or LA; modalities may have multiple selections.
 - Personal, organization and price snapshots preserve the prepared PDF data. Draft refresh is version-checked; submitted snapshots are frozen.
 - The process detail page flags differences from current associate data. **Atualizar dados para a ficha** refreshes an active, unsubmitted draft through normal validation. If PDF data changes, earlier signed scans remain archived and the current signed-form flag is cleared.
 - Payments, document receipt, submission, card arrival/delivery and gift delivery are distinct events. Monetary amounts use integer cents.
+- Photo receipt is optional and never blocks sending LP/LA processes. Signed-license uploads must match the current preparation revision; state derives current scan receipt so draft checkbox changes cannot lose an existing current scan. Missing-current-signature warnings distinguish older uploaded revisions. Medical uploads are acknowledged independently of manually reviewed examination date/validity; the detail page links directly to those fields.
 - Cancellation is audited and reversible through reopening. It preserves snapshots, scans, payments and any submitted batch. Completed card-delivered processes cannot cancel.
 - Cancelled processes cannot be edited, receive positive payments, generate PDFs, add scans, join batches or update cards. Refund movements remain possible. Dashboard/actionable filters and reusable annual choices exclude cancellations.
 - Club gifts require net payments reaching a positive same-year club fee; full licensing settlement is unnecessary. Standalone quota movements support associates without licensing processes. Delivery remains separately confirmed, once per associate/year. See [club gifts](CLUB_GIFTS.md).
@@ -41,6 +44,8 @@ node --check web/renewal.js
 node --check web/gifts.js
 node --check web/club.js
 node --check web/annual.js
+node --check web/seasons.js
+node tests/test_seasons.js
 ```
 
 Tests use temporary databases and synthetic associates. For manual browser QA, use a separate database directory and port. The form tests exercise the actual blank templates and field values; rendered outputs should also be reviewed when adapting a package.

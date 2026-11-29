@@ -21,7 +21,7 @@ from .importer import inspect_workbook
 from .pdf_forms import generate
 from .store import Store
 from .branding import save_logo, theme
-from .form_packages import load_package, registry
+from .form_packages import load_package, validated_packages
 from .annual import export_year, import_base, year_number
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,7 +108,7 @@ def make_handler(store, port):
                 if not path.is_file():
                     return self.reply({'error': 'Logótipo não encontrado.'}, status=404)
                 return self.reply(path.read_bytes(), 'image/png' if path.suffix == '.png' else 'image/jpeg')
-            if parsed.path in ['/', '/app.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
+            if parsed.path in ['/', '/app.js', '/seasons.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
                 name = 'index.html' if parsed.path == '/' else parsed.path[1:]
                 raw = (ROOT / 'web' / name).read_bytes()
                 if name == 'index.html':
@@ -136,9 +136,11 @@ def make_handler(store, port):
                 if parsed.path == '/api/state':
                     workbooks = sorted(p.name for p in ROOT.iterdir() if p.is_file() and p.suffix.lower() in ('.xlsx', '.xlsm') and not p.name.startswith('~$'))
                     active = load_package()
-                    catalogs = {pid: load_package(package_id=pid)['catalog'] for pid in registry()['packages']}
+                    packages = validated_packages()
+                    catalogs = {p['id']:p['catalog'] for p in packages}
                     return self.reply({**store.state(), 'workbooks': workbooks, 'catalog': active['catalog'], 'catalogs': catalogs,
                         'form_package': {k: active[k] for k in ['id','year','revision','federation']},
+                        'form_packages': [{k:p[k] for k in ['id','year','revision','federation']} for p in packages],
                         'person_fields': __import__('app.store', fromlist=['PERSON_FIELDS']).PERSON_FIELDS})
                 if parsed.path == '/api/import/preview':
                     data = source(store.settings()['import_workbook'])
@@ -161,10 +163,14 @@ def make_handler(store, port):
                     suffix = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png'}[item['mime']]
                     return self.reply(raw, item['mime'], filename=f'documento-{item["id"]}{suffix}')
                 if parsed.path == '/api/export':
+                    year_param = parse_qs(parsed.query).get('year')
+                    export_season = year_number(year_param[0]) if year_param else None
                     text = StringIO(newline='')
                     writer = csv.writer(text, delimiter=';')
                     writer.writerow(['Processo', 'Ano', 'Tipo', 'Nome', 'Total EUR', 'Pago EUR', 'Saldo EUR', 'Lote', 'Envio', 'Receção cartão', 'Entrega cartão', 'Entregue a', 'Cancelado em', 'Motivo cancelamento'])
                     for a in store.state()['applications']:
+                        if export_season is not None and a['year'] != export_season:
+                            continue
                         row = [a['id'], a['year'], a['kind'], a['snapshot']['name'],
                                f'{a["total_cents"]/100:.2f}', f'{a["paid_cents"]/100:.2f}', f'{a["balance_cents"]/100:.2f}',
                                a['batch']['name'] if a['batch'] else '', a.get('submitted_date', ''),

@@ -91,6 +91,20 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(self.store.state()['people']), 2)
         self.assertEqual(self.store.state()['applications'], [])
 
+    def test_photo_is_optional_for_pilot_and_student_submission(self):
+        self.store.save_settings({'school_name':'Escola de teste','school_license':'1','school_year':'2027'})
+        for kind in ['LP','LA']:
+            payload=self.application(kind)
+            payload.update({'photo_received':False,'instructor':'Instrutor teste','instructor_license':'1'})
+            aid=self.store.save_application(payload)
+            total=self.store.application(aid)['total_cents']
+            self.store.payment({'application_id':aid,'amount':str(total/100),'paid_date':'2026-11-28','method':'Transferência'})
+            app=self.store.application(aid)
+            self.assertFalse(app['photo_received'])
+            self.assertEqual(app['blockers'],[])
+            bid=self.store.batch({'ids':[aid],'name':'Lote '+kind,'sent_date':'2026-11-28'})
+            self.assertEqual(self.store.application(aid)['batch']['id'],bid)
+
     def test_gender_refresh_updates_checklist_and_pdf_snapshot_without_changing_identity(self):
         self.store.save_person({'id':self.pid,**PERSON,'sex':''})
         aid=self.store.save_application(self.application())

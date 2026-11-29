@@ -66,6 +66,32 @@ class AttachmentTests(unittest.TestCase):
         self.assertFalse(updated['signed_form_received'])
         self.assertEqual(updated['preparation_revision'], 2)
         self.assertEqual(updated['attachments'][0]['preparation_revision'], 1)
+        self.assertTrue(any('preparação anterior' in b for b in updated['blockers']))
+        self.assertFalse(any('Fotografia' in b for b in updated['blockers']))
+        save_attachment(self.store,self.aid,'signed-current.pdf','signed_license',out.getvalue())
+        current=self.store.application(self.aid)
+        self.assertTrue(current['signed_form_received'])
+        self.assertEqual(len(current['attachments']),2)
+        self.assertFalse(any('Ficha assinada' in b for b in current['blockers']))
+
+    def test_current_signed_scan_cannot_be_lost_by_unchecking_its_receipt(self):
+        out=BytesIO();writer=PdfWriter();writer.add_blank_page(width=595,height=842);writer.write(out)
+        save_attachment(self.store,self.aid,'signed.pdf','signed_license',out.getvalue())
+        app=self.store.application(self.aid);app['signed_form_received']=False
+        self.store.save_application(app)
+        updated=self.store.application(self.aid)
+        self.assertTrue(updated['signed_form_received'])
+        self.assertFalse(any('Ficha assinada' in b for b in updated['blockers']))
+
+    def test_uploaded_medical_scan_requires_dates_without_claiming_file_is_missing(self):
+        out=BytesIO();writer=PdfWriter();writer.add_blank_page(width=595,height=842);writer.write(out)
+        save_attachment(self.store,self.aid,'medical.pdf','medical',out.getvalue())
+        app=self.store.application(self.aid)
+        self.assertTrue(app['medical_received'])
+        self.assertIn('Atestado médico anexado: confirme a data do exame e a validade',app['blockers'])
+        self.assertFalse(app['signed_form_received'])
+        self.assertFalse(app['medical_date'])
+        self.assertFalse(app['medical_expiry'])
 
 
 if __name__ == '__main__':

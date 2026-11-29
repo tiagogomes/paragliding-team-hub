@@ -16,6 +16,7 @@ Updated: 2026-11-29. This describes the implemented prototype, not the proposed 
 - `app/club_config.py` and `app/branding.py`: generic club defaults, validation, uploaded logos and generated theme.
 - `web/app.js`: state loading, shared interface helpers and actions.
 - `web/renewal.js`: four-step preparation and process details.
+- `web/seasons.js`: validated year selection, browser preference, form-package selection and year filtering. API state exposes reviewed package summaries for every registered year; new processes select the matching package, while older processes remain pinned.
 - `web/gifts.js`: club-to-associate gifts with payment eligibility, standalone quota entry, review filters and CSV export. `Store.gift_eligibility` enforces the threshold on the server; delivery is not inferred from payment.
 - `web/club.js`: profile configuration, branding and logo upload.
 - `web/style.css`, `web/brand.css`: responsive layout and branding, with generated `/theme.css` for the configured accent.
@@ -68,6 +69,8 @@ SQLite foreign keys are enabled per connection. Amounts use integer cents. Assoc
 
 PDF/JPEG/PNG scans are accepted up to 20 MB. File contents are validated, storage filenames are generated UUIDs, and SHA-256 is checked on download. Uploads preserve earlier files rather than overwriting them. Club-logo uploads accept PNG/JPEG up to 5 MB. Content validation is not malware scanning or a PDF sanitization system.
 
+Application state derives signed-form receipt from either explicit confirmation or a signed-license scan matching the current preparation revision. Older signed revisions remain archived and are identified explicitly in blockers. Medical scan receipt is exposed separately from manually reviewed examination dates/validity. Photo receipt is tracked but is not a submission blocker.
+
 ## Current request and synchronization behavior
 
 The server binds to `127.0.0.1`; its Host allowlist also only accepts loopback names. A process-wide token is inserted into the served HTML and sent with API requests. Any client able to retrieve the HTML receives that token: it does not establish user identity or permissions.
@@ -76,6 +79,6 @@ The frontend loads `/api/state` on startup and after its own successful mutation
 
 ## Verification history
 
-The current regression suite passed 45 tests. Coverage includes fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+The current regression suite passed 50 Python tests plus the JavaScript year-selection checks. Coverage includes optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
 
 Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

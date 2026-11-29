@@ -17,4 +17,5 @@ input,select,textarea{color:#292629;border-color:#d9cfd2}input:focus,select:focu
 .btn.danger{background:#fff0f0;border-color:#d99999;color:#a12222}.btn.danger:hover{background:#ffe1e1}
 .btn.icon-close{width:34px;height:34px;padding:0;border:0;background:transparent;color:#62565b;font-size:26px;line-height:1;flex-shrink:0}.btn.icon-close:hover{background:#f0e9ec;color:#30282c}
 .badge.cancelled{background:#fceaea;color:#9a2929}
+.season-picker{margin:0 0 18px}.season-picker label{font-size:11px}.season-picker .year-picker{margin-top:4px}.season-picker input{width:100%;min-width:0}.season-picker .btn{flex-shrink:0}@media(max-width:680px){.season-picker{margin:16px 0 0;max-width:280px}}
 .brand strong{font-size:23px;line-height:1.25;letter-spacing:-.5px;color:#292629;overflow-wrap:anywhere}#club-header-name{font-weight:600;color:#51474c;max-width:75%;overflow-wrap:anywhere}.fields input[type=color]{height:40px;min-width:70px}#club-logo-form{margin-bottom:12px}

@@ -30,15 +30,16 @@ function pageHeading(title, subtitle, actions=''){return `<div class="topline"><
 function metric(label,value,detail){return `<div class="metric"><div class="label">${label}</div><strong>${value}</strong><small>${detail}</small></div>`;}
 function applicationTable(apps, selection=false){return apps.length ? `<div class="table-wrap"><table><thead><tr>${selection?'<th>Enviar</th>':''}<th>Associado / processo</th><th>Licença</th><th>Situação</th><th class="money">Saldo</th><th></th></tr></thead><tbody>${apps.map(a=>`<tr>${selection?`<td><input aria-label="Selecionar processo ${a.id}" type="checkbox" class="batch-select" value="${a.id}" ${a.blockers.length||a.batch?'disabled':''}></td>`:''}<td><strong>${esc(a.snapshot.name)}</strong><small class="row-note">Processo #${a.id} · ${a.year}</small></td><td><span class="badge gray">${a.kind}</span></td><td>${badge(a)}${!a.cancelled_at&&!a.batch&&a.blockers.length?`<small class="row-note">${a.blockers.length} pendência(s)</small>`:''}</td><td class="money">${a.cancelled_at?'—':money(a.balance_cents)}</td><td>${button('Abrir','application',a.id,'small')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Ainda não existem processos nesta vista.</div>';}
 function render(){
+  renderSeasonSelector();
   applyClubSettings();
   document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-  const a=view==='overview'?state.applications.filter(a=>!a.cancelled_at):state.applications, p=state.people;
+  const a=applicationsForYear(state.applications,licenseYear).filter(a=>view!=='overview'||!a.cancelled_at), p=state.people;
   if(view==='annual'){
     renderAnnual();
   } else if(view==='overview'){
     const unpaid=a.filter(x=>x.balance_cents>0), ready=a.filter(x=>!x.batch&&!x.blockers.length), cards=a.filter(x=>x.card_received_date&&!x.card_delivered_date);
-    $('#content').innerHTML=pageHeading('Uma época, tudo acompanhado.','Dos primeiros dados à entrega do cartão.',button('Novo processo','new-application','','primary'))+
-      `<div class="metrics">${metric('Associados registados',p.length,'Base de dados do clube')}${metric('Processos de licenciamento',a.length,'Pilotos e alunos · todas as épocas')}${metric('Por receber',money(unpaid.reduce((n,x)=>n+x.balance_cents,0)),`${unpaid.length} processo(s) com saldo em dívida`)}${metric('Cartões para entregar',cards.length,'Recebidos da federação')}</div>`+
+    $('#content').innerHTML=pageHeading('Época '+licenseYear,'Dos primeiros dados à entrega do cartão.',button('Novo processo','new-application','','primary'))+seasonFormNotice()+
+      `<div class="metrics">${metric('Associados registados',p.length,'Base de dados do clube')}${metric('Processos de licenciamento',a.length,'Pilotos e alunos · '+licenseYear)}${metric('Por receber',money(unpaid.reduce((n,x)=>n+x.balance_cents,0)),`${unpaid.length} processo(s) com saldo em dívida`)}${metric('Cartões para entregar',cards.length,'Recebidos da federação')}</div>`+
       `<div class="panel"><div class="panel-heading"><h2>O percurso das licenças</h2><span class="subtle tiny">${ready.length} pronto(s) para o próximo envio</span></div><div class="pipeline">${[['Preparação',a.filter(x=>!x.batch).length],['Na FPVL',a.filter(x=>x.batch&&!x.card_received_date).length],['Cartões recebidos',cards.length],['Entregues',a.filter(x=>x.card_delivered_date).length]].map(([t,n])=>`<div class="stage"><strong>${n}</strong><span>${t}</span></div>`).join('')}</div></div>`+
       `<div class="grid-two"><div class="panel"><div class="panel-heading"><h2>Processos recentes</h2>${button('Ver todos','go-applications','','small')}</div>${applicationTable(a.slice(0,5))}</div><div class="panel"><h2>Próximas ações</h2><div class="progress-row"><span>Completar dados e documentos</span><strong>${a.filter(x=>!x.batch&&x.blockers.length).length}</strong></div><div class="progress-row"><span>Enviar à federação</span><strong>${ready.length}</strong></div><div class="progress-row"><span>Entregar cartões</span><strong>${cards.length}</strong></div>${!p.length?`<p class="subtle">Comece por pré-visualizar a importação do seu Excel.</p>${button('Importar associados','go-settings','','primary')}`:'<p class="audit-note">Os pagamentos, documentos e cartões são acompanhados separadamente em cada processo.</p>'}</div></div>`;
   } else if(view==='people'){
@@ -46,13 +47,13 @@ function render(){
       `<div class="panel"><div class="toolbar"><input id="search" placeholder="Pesquisar nome, alcunha, NIF ou licença…" aria-label="Pesquisar associados" value="${esc(search)}"></div><div id="results"></div></div>`;
     renderResults();
   } else if(view==='applications'){
-    $('#content').innerHTML=pageHeading('Licenças','Prepare os formulários e acompanhe cada renovação.',button('Exportar CSV','export')+button('Novo processo','new-application','','primary'))+
+    $('#content').innerHTML=pageHeading('Licenças '+licenseYear,'Prepare os formulários e acompanhe cada renovação desta época.',button('Exportar CSV','export')+button('Novo processo','new-application','','primary'))+seasonFormNotice()+
       `<div class="panel"><div class="toolbar"><input id="search" placeholder="Pesquisar associado ou número de processo…" aria-label="Pesquisar processos" value="${esc(search)}"><select id="filter" class="filter" aria-label="Filtrar processos">${[['all','Todos os processos'],['draft','Por preparar'],['ready','Prontos a enviar'],['unpaid','Pagamento em falta'],['federation','Na federação'],['cards','Cartões para entregar'],['done','Entregues'],['cancelled','Cancelados']].map(([v,l])=>`<option value="${v}" ${filter===v?'selected':''}>${l}</option>`).join('')}</select>${button('Criar lote de envio','new-batch')}</div><div id="results"></div></div>`;
     renderResults();
   } else if(view==='gifts'){
     renderGifts();
   } else if(view==='batches'){
-    $('#content').innerHTML=pageHeading('Envios à FPVL','Lotes com data, referência e processos incluídos.',button('Selecionar processos','go-applications','','primary'))+state.batches.map(b=>`<div class="panel"><div class="panel-heading"><h2>${esc(b.name)}</h2><span class="subtle">${esc(b.sent_date)} · ${esc(b.reference)}</span></div><div class="detail-line"><span>Federação: previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div><p>${button('Pagamentos à federação','federation-payment',b.id,'small')}</p>${applicationTable(a.filter(x=>x.batch?.id===b.id))}</div>`).join('')+(!state.batches.length?'<div class="panel empty">Os lotes aparecem aqui depois de registar um envio.</div>':'');
+    $('#content').innerHTML=pageHeading('Envios à FPVL · '+licenseYear,'Lotes com processos da época selecionada. Os valores de cada lote incluem todos os seus processos, mesmo de outras épocas.',button('Selecionar processos','go-applications','','primary'))+state.batches.filter(b=>a.some(x=>x.batch?.id===b.id)).map(b=>`<div class="panel"><div class="panel-heading"><h2>${esc(b.name)}</h2><span class="subtle">${esc(b.sent_date)} · ${esc(b.reference)}</span></div><div class="detail-line"><span>Federação: previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div><p>${button('Pagamentos à federação','federation-payment',b.id,'small')}</p>${applicationTable(a.filter(x=>x.batch?.id===b.id))}</div>`).join('')+(!a.some(x=>x.batch)?'<div class="panel empty">Ainda não existem envios nesta época.</div>':'');
   } else {
     $('#content').innerHTML=pageHeading('Importação e definições','Configure o clube e mantenha uma cópia dos seus registos.')+
       `<div class="grid-two"><div class="panel"><h2>Importar base de associados</h2><p class="subtle">Lê a folha PILOTOS do ficheiro de Excel fornecido. Os dados pessoais são importados sem executar macros.</p><div class="notice">As opções anuais, quotas calculadas e totais antigos não são importados como pagamentos ou pedidos confirmados. Existem fórmulas com referências partidas.</div>${button('Pré-visualizar importação','preview-import','','primary')}<div id="import-preview"></div></div><div class="panel"><h2>Configuração do clube</h2>${clubSettingsForm()}</div></div><div class="panel"><h2>Cópia de segurança</h2><p class="subtle">O ZIP inclui os associados, processos, movimentos, lotes, histórico e documentos anexados. O ZIP também inclui a biblioteca de formulários. Guarde o Excel original em separado.</p>${button('Descarregar base de dados','backup')}<p class="audit-note">Protótipo local para um computador. Acesso por vários administradores exige autenticação e alojamento antes de utilização em rede.</p></div>`;
@@ -67,7 +68,7 @@ function renderResults(){
     $('#results').innerHTML=people.length?`<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Contacto</th><th>Licença / nível</th><th></th></tr></thead><tbody>${people.map(p=>`<tr><td><strong>${esc(p.name)}</strong><small class="row-note">${esc(p.nickname)}</small></td><td>${esc(p.email)}<small class="row-note">${esc(p.mobile)}</small></td><td>${esc(p.license_number)||'—'}<small class="row-note">Nível ${esc(p.level)||'—'}</small></td><td>${button('Editar','person',p.id,'small')} ${button('Novo processo','person-application',p.id,'small')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum associado encontrado. Importe o Excel ou crie um registo.</div>';
   }else{
     const match=x=>(filter==='all'||filter==='cancelled'||!x.cancelled_at)&&({all:true,cancelled:!!x.cancelled_at,draft:!x.batch,ready:!x.batch&&!x.blockers.length,unpaid:x.balance_cents>0,federation:x.batch&&!x.card_received_date,cards:x.card_received_date&&!x.card_delivered_date,done:!!x.card_delivered_date}[filter]);
-    $('#results').innerHTML=applicationTable(state.applications.filter(x=>(x.snapshot.name+' '+x.id).toLocaleLowerCase('pt').includes(term)&&match(x)),true);
+    $('#results').innerHTML=applicationTable(applicationsForYear(state.applications,licenseYear).filter(x=>(x.snapshot.name+' '+x.id).toLocaleLowerCase('pt').includes(term)&&match(x)),true);
   }
 }
 function input(name,label,value='',type='text',cls=''){return `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" ${type==='number'?'step="0.01"':''} value="${esc(value)}"></label>`;}
@@ -87,6 +88,8 @@ function currentFormCatalog(){const id=$('[name=template_package]')?.value||stat
 function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100));}
 async function download(path,name){const res=await fetch(path,{headers:{'X-Club-Token':token}});if(!res.ok){const e=await res.json();throw new Error(e.error);}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function action(name,id){
+  if(name==='medical-details'){const a=state.applications.find(x=>x.id===Number(id));showWizard(a);setWizardStep(3);return;}
+  if(name==='license-year-apply')return selectLicenseYear($('#license-year').value);
   if(name==='refresh-application-person'){
     const a=state.applications.find(a=>a.id===Number(id));
     await api('/api/applications/refresh-person',{id:a.id,version:a.version});await reload();applicationForm(a.id);notify('Dados do associado atualizados na ficha. Gere novamente o PDF.');return;
@@ -115,7 +118,7 @@ async function action(name,id){
   if(name==='new-application'||name==='application')return applicationForm(id);
   if(name==='person-application')return applicationForm(null,Number(id));
   if(name==='pdf'||name==='medical-pdf')return download(`/api/pdf?id=${id}${name==='medical-pdf'?'&kind=MED':''}`,`${name==='medical-pdf'?'MED':'licenca'}-${state.applications.find(a=>a.id===Number(id)).year}-${id}.pdf`);
-  if(name==='export')return download('/api/export','processos.csv');
+  if(name==='export')return download('/api/export?year='+licenseYear,`processos-${licenseYear}.csv`);
   if(name==='backup')return download('/api/backup/full','club-backup-completo.zip');
   if(name==='federation-payment'){
     const b=state.batches.find(x=>x.id===Number(id));
@@ -138,6 +141,7 @@ document.addEventListener('click',async event=>{
   try{await action(el.dataset.action,el.dataset.id);}catch(e){if($('#modal').open)$('#modal-error').textContent=e.message;else notify(e.message,true);}finally{el.disabled=false;}
 });
 document.addEventListener('input',event=>{if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(event.target.name==='club_fee')estimate();});
+document.addEventListener('keydown',event=>{if(event.target.id==='license-year'&&event.key==='Enter'){event.preventDefault();try{selectLicenseYear(event.target.value);}catch(e){notify(e.message,true);}}});
 document.addEventListener('change',event=>{
   if(event.target.id==='gift-status'){giftStatus=event.target.value;renderGiftResults();}
   if(event.target.id==='gift-eligibility'){giftEligibilityFilter=event.target.value;renderGiftResults();}

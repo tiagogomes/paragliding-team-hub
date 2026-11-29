@@ -60,3 +60,5 @@ The JSON also declares discipline checkboxes and known, template-specific repair
 If a correction arrives during the same year, create `v2` instead of editing `v1`. New processes can use v2; saved v1 processes stay on v1. Moving an existing process to a different revision is not supported automatically and requires a deliberate workflow decision.
 
 The available real package is currently FPVL 2027 v1. Folder organization does not imply that 2028 forms have been supplied or reviewed.
+
+The sidebar licensing-year selector can use every reviewed year registered here. `active_package` supplies the initial/default year and preferred revision for its own year. For another selected year, new processes use its latest validated revision. Setting a new global default does not prevent reviewing or preparing an earlier registered year. Saved processes always retain their pinned package. Registering a draft alone does not make that year available for preparation.

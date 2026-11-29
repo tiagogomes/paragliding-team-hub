@@ -4,7 +4,9 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from app.form_packages import ROOT, load_package, application_package
+from unittest.mock import patch
+from functools import partial
+from app.form_packages import ROOT, load_package, application_package, validated_packages
 from app.store import Store
 
 
@@ -76,6 +78,45 @@ class FormPackageTests(unittest.TestCase):
             original=ROOT/spec['original_filename']
             if original.exists():
                 self.assertEqual(hashlib.sha256(original.read_bytes()).hexdigest(),spec['sha256'])
+
+    def add_synthetic_year(self, year, status='validated'):
+        # Synthetic registry fixture only; this does not approve real future forms.
+        package_id=f'fpvl/{year}/v1'
+        directory=self.root/'forms'/package_id
+        shutil.copytree(self.root/'forms'/'fpvl/2027/v1',directory)
+        manifest=json.loads((directory/'manifest.json').read_bytes())
+        manifest.update({'id':package_id,'year':year,'status':status})
+        manifest['fees']['file']=package_id+'/fees.json'
+        fees=json.loads((directory/'fees.json').read_bytes());fees['LP'][1]['cents']=33300
+        self.write(directory/'fees.json',fees)
+        manifest['fees']['sha256']=hashlib.sha256((directory/'fees.json').read_bytes()).hexdigest()
+        self.write(directory/'manifest.json',manifest)
+        registered=json.loads((self.root/'forms/registry.json').read_bytes())
+        registered['packages'].append(package_id)
+        self.write(self.root/'forms/registry.json',registered)
+        return package_id
+
+    def test_requested_year_resolves_its_own_package_and_fees(self):
+        future=self.add_synthetic_year(2028)
+        self.assertEqual(load_package(root=self.root)['year'],2027)
+        self.assertEqual(load_package(2028,root=self.root)['id'],future)
+        self.assertEqual({p['year'] for p in validated_packages(self.root)},{2027,2028})
+        store=Store(self.root/'data/club.sqlite3')
+        pid=store.save_person({'name':'Pessoa de teste'})
+        with patch('app.store.load_package',partial(load_package,root=self.root)):
+            old_id=store.save_application({'person_id':pid,'kind':'LP','year':2027,'options':['renew'],'club_fee':'20'})
+            new_id=store.save_application({'person_id':pid,'kind':'LP','year':2028,'options':['renew'],'club_fee':'20'})
+        old,new=store.application(old_id),store.application(new_id)
+        self.assertEqual((old['year'],new['year']),(2027,2028))
+        self.assertEqual((old['total_cents'],new['total_cents']),(24500,35300))
+        self.assertEqual(old['template_package'],'fpvl/2027/v1')
+        self.assertEqual(new['template_package'],future)
+
+    def test_unreviewed_year_is_not_selectable_for_preparation(self):
+        self.add_synthetic_year(2028,status='draft')
+        self.assertEqual([p['year'] for p in validated_packages(self.root)],[2027])
+        with self.assertRaisesRegex(ValueError,'2028'):
+            load_package(2028,root=self.root)
 
 
 if __name__=='__main__':
