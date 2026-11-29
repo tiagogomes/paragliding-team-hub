@@ -63,7 +63,7 @@ python -m app.server
    In **Modalidades**, select one or more checkboxes. All selections are saved with the process and filled into its PDF. Club configuration can propose several default modalities; older single-modality records remain compatible.
 4. Choose **Guardar e gerar ficha** to save and download the completed license PDF. The medical PDF can be generated from the process. Review the PDFs before using them. The PDFs remain editable. Signatures, medical declarations and physician decisions are left blank. Photos are not embedded.
 5. Record incoming payments, including their date, method and receipt reference. Partial payments and negative refund entries are supported.
-6. Under **Digitalizações finais e comprovativos**, attach the final signed and stamped license form, medical certificate, photo, guardian authorization or payment evidence. PDF, JPEG and PNG are accepted up to 20 MB each. Uploads are stored per process and never overwrite previous uploads. Selecting the signed/stamped category confirms receipt; signatures are not electronically verified. Medical exam dates and validity must be entered manually. The Mod.06 template has not been supplied.
+6. Under **Digitalizações finais e comprovativos**, attach the final signed and stamped license form, medical certificate, photo, guardian authorization or payment evidence. PDF, JPEG and PNG are accepted up to 20 MB each. Uploads are stored per process and never overwrite previous uploads. Selecting the signed/stamped category confirms receipt; signatures are not electronically verified. Enter the medical certificate issue/exam date; validity defaults to six calendar months later and remains editable to match the certificate. The Mod.06 template has not been supplied.
 7. Select ready processes in **Licenças** and create a submission batch after actually sending the documents to FPVL. Sending is recorded manually; the application does not email or upload documents.
 8. Under **Envios à FPVL**, record payments already made to the federation. Federation amounts exclude the club fee and are separate from incoming pilot payments.
 9. Open submitted processes to record card arrival, delivery date and the person who collected the card.
@@ -92,6 +92,8 @@ Each process stores personal data, organization details and fees as a snapshot, 
 If an associate was corrected after preparing a process, its details identify the changed fields. Choose **Atualizar dados para a ficha** to refresh an active unsubmitted draft and its checklist, then regenerate the PDF. Existing signed scans become previous revisions if the PDF data changes. Submitted forms retain their original personal data.
 
 An uploaded signed form only satisfies the current preparation when its revision matches. If preparation data changes after signing, the detail page explains that the earlier scan remains archived and a signed copy of the current form is needed. A medical scan is acknowledged as uploaded, while its exam date and validity still require manual confirmation; **Completar dados do atestado** opens those fields. Photographs are optional and do not prevent sending pilot or student processes to the federation.
+
+Entering a medical certificate's issue/exam date proposes an expiry six calendar months later. The target date uses the last available day when necessary (for example, 31 August → 28/29 February). You can override the expiry to match the certificate. Saved expiry dates are retained; **Calcular seis meses** explicitly reapplies the default. Without an issue date, no expiry is invented. The same default applies on save when an issue date is supplied with blank validity.
 
 ## Annual gifts
 
@@ -127,6 +129,7 @@ node --check web/annual.js
 node --check web/seasons.js
 node tests/test_seasons.js
 node tests/test_quotas.js
+node tests/test_medical_dates.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

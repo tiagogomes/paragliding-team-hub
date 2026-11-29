@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const issued={value:''},expiry={value:'',dataset:{}};
+const context=vm.createContext({$:selector=>selector==='[name=medical_date]'?issued:expiry});
+vm.runInContext(fs.readFileSync('web/renewal.js','utf8'),context);
+for(const [value,expected] of Object.entries({'2026-11-29':'2027-05-29','2026-08-31':'2027-02-28','2023-08-31':'2024-02-29','2024-02-29':'2024-08-29','2026-10-31':'2027-04-30'}))assert.equal(context.sixMonthMedicalExpiry(value),expected);
+for(const value of ['',null,'forms','2026-02-31','2026-13-01'])assert.equal(context.sixMonthMedicalExpiry(value),'');
+issued.value='2026-11-29';context.initializeMedicalDateDefault();assert.equal(expiry.value,'2027-05-29');
+issued.value='2026-12-31';context.syncMedicalDateDefault();assert.equal(expiry.value,'2027-06-30');
+expiry.value='2027-03-01';expiry.dataset.autoDefault='false';issued.value='2026-11-20';context.syncMedicalDateDefault();assert.equal(expiry.value,'2027-03-01');
+context.syncMedicalDateDefault(true);assert.equal(expiry.value,'2027-05-20');
+issued.value='';context.syncMedicalDateDefault();assert.equal(expiry.value,'');
+issued.value='2026-11-20';expiry.value='2027-02-01';context.initializeMedicalDateDefault();assert.equal(expiry.value,'2027-02-01');
+console.log('Medical expiry calendar arithmetic, automatic defaults and manual overrides passed.');

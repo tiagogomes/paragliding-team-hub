@@ -74,6 +74,8 @@ PDF/JPEG/PNG scans are accepted up to 20 MB. File contents are validated, storag
 
 Application state derives signed-form receipt from either explicit confirmation or a signed-license scan matching the current preparation revision. Older signed revisions remain archived and are identified explicitly in blockers. Medical scan receipt is exposed separately from manually reviewed examination dates/validity. Photo receipt is tracked but is not a submission blocker.
 
+`app/medical_dates.py` provides the six-calendar-month medical-expiry default for saves with an issue date and blank expiry. The wizard proposes the same date immediately, handles month ends/leap years, keeps manual and saved expiry values, and offers an explicit recalculation button. Date arithmetic uses UTC calendar components in JavaScript to avoid timezone shifts. Existing records are not repriced or rewritten on startup.
+
 ## Current request and synchronization behavior
 
 The server binds to `127.0.0.1`; its Host allowlist also only accepts loopback names. A process-wide token is inserted into the served HTML and sent with API requests. Any client able to retrieve the HTML receives that token: it does not establish user identity or permissions.
@@ -82,6 +84,6 @@ The frontend loads `/api/state` on startup and after its own successful mutation
 
 ## Verification history
 
-The current regression suite passed 58 Python tests plus the JavaScript year-selection and quota-summary checks. Coverage includes optional home-delivery shipping and federation charge separation, optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+The current regression suite passed 62 Python tests plus the JavaScript medical-date, year-selection and quota-summary checks. Coverage includes optional home-delivery shipping and federation charge separation, optional-photo submission, current versus earlier signed scans, medical scan receipt/date separation, year-specific form/fee selection and exports, fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
 
 Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

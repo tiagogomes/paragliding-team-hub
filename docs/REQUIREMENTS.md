@@ -31,7 +31,7 @@ Select the licensing year from the sidebar before preparing processes. The navig
 3. Select exactly one main issue/renewal option and any supported optional topics. Enter or accept the configurable club fee.
 4. Review the itemized total, save the process and download the completed editable PDF for review.
 5. Obtain the actual signatures and club stamps, then upload the returned scan. No signatures, stamps, clinical declarations or physician decisions are fabricated by the app.
-6. Complete document checks and incoming payments. Record medical exam date/validity manually. For minors, record the guardian/Mod.06 requirement.
+6. Complete document checks and incoming payments. Enter the medical certificate issue/exam date, review the six-calendar-month expiry default and adjust it to match the certificate if necessary. For minors, record the guardian/Mod.06 requirement.
 7. After actually sending the documents, record a federation batch containing ready processes. The app does not send documents to FPVL.
 8. Record payments already made to the federation separately from money collected from associates.
 9. Record card receipt, delivery date and the collector's identity.
@@ -51,7 +51,7 @@ Select the licensing year from the sidebar before preparing processes. The navig
 - Changing PDF data after attaching a signed form marks that form as an earlier preparation revision and clears its current signed-form completion flag. Previous scans remain available.
 - Uploading a signed/stamped category is the administrator's receipt confirmation, not cryptographic signature validation.
 - A signed-license upload for the current preparation revision satisfies receipt even if a later draft save unchecks the manual receipt checkbox. Earlier signed revisions remain archived and explicitly require a signed copy of the current preparation after PDF data changes.
-- A medical scan confirms its attachment, but exam date and validity must still be entered and reviewed manually. The checklist distinguishes an uploaded scan needing dates from an absent medical record.
+- A medical scan confirms its attachment; the issue/exam date is entered by the administrator. Blank validity defaults to six calendar months after that date, clamping to the last day of the target month. The expiry remains editable, existing expiry dates are preserved, and no issue date is inferred from a scan. The checklist distinguishes an uploaded scan needing dates from an absent medical record.
 - Photographs are optional supporting attachments and never block LP/LA submission to the federation. Their receipt may still be tracked.
 - Gift states are pending, delivered, declined and not applicable. Pending/delivered/declined require current quota-payment eligibility; delivery also requires a date and recipient. Default lists and pending counts include eligible associates only. Refund/cancellation changes eligibility without erasing delivery history; exceptions appear for review. Changing a campaign preserves saved gift-item records.
 

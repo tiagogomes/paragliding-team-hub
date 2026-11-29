@@ -9,6 +9,7 @@ from .catalog import validate_options
 from .club_config import DEFAULTS, validate_settings
 from .form_packages import load_package
 from .disciplines import normalize_disciplines, application_disciplines
+from .medical_dates import default_medical_expiry
 
 PERSON_FIELDS = ['name', 'nickname', 'membership_number', 'membership_status', 'role', 'birth_date', 'nationality', 'sex', 'education', 'profession',
                  'address', 'postal_code', 'city', 'document_type', 'document_number', 'document_issued',
@@ -275,6 +276,8 @@ class Store:
                 clean[key] = str(clean[key]).strip()
         clean['disciplines'] = selected_disciplines
         dates(clean, [x for x in APP_FIELDS if x.endswith('_date') or x.endswith('_expiry')] + ['course_start', 'theory_exam', 'practical_exam'])
+        if clean['medical_date'] and not clean['medical_expiry']:
+            clean['medical_expiry'] = default_medical_expiry(clean['medical_date'])
         if clean['medical_date'] and clean['medical_expiry'] and clean['medical_expiry'] < clean['medical_date']:
             raise ValueError('A validade do atestado é anterior à data do exame.')
         if clean['submitted_date']:

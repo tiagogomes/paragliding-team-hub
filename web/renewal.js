@@ -42,7 +42,8 @@ function showWizard(a={}){
       <fieldset data-renewal-step="3" hidden><legend>Reveja o total e prepare a ficha</legend><div id="renewal-review"></div>
         <p class="notice info">Ao concluir, o processo fica guardado e a ficha preenchida é descarregada para revisão, assinatura e carimbo. Depois, anexe a digitalização final ao processo.</p>
         <div class="section-title">Documentos já disponíveis (pode completar depois)</div><div class="fields">
-          ${input('medical_date','Data do exame médico',a.medical_date,'date')}${input('medical_expiry','Validade do atestado (confirmada)',a.medical_expiry,'date')}
+          ${input('medical_date','Data de emissão do atestado / exame médico',a.medical_date,'date')}${input('medical_expiry','Validade do atestado (editável)',a.medical_expiry,'date')}
+          <p class="audit-note full">Por defeito, a validade é seis meses após a emissão. Ajuste a data se o atestado indicar outra validade. ${button('Calcular seis meses','medical-expiry-default','','small')}</p>
           ${input('medical_reference','Referência do atestado',a.medical_reference,'text','full')}
         </div><div class="checklist section-title">${check('signed_form_received','Já recebi a ficha assinada',a.signed_form_received)}${check('photo_received','Fotografia recebida / confirmada (opcional)',a.photo_received)}${check('guardian_received','Mod.06 / autorização recebida, se menor',a.guardian_received)}</div>
         ${input('notes','Notas do processo',a.notes)}
@@ -51,6 +52,7 @@ function showWizard(a={}){
     </form>`);
   wizardPersonal();renderOptions(a);$('[name=club_fee]').min='0';$('[name=club_fee]').required=true;
   syncShipping();
+  initializeMedicalDateDefault();
   $('[name=person_id]').required=true;
   setWizardStep(0);
 }
@@ -86,6 +88,21 @@ function wizardReview(){
 }
 function shippingAmount(){return $('[name=home_delivery]')?.checked?Math.round(Number($('[name=shipping_fee]').value||0)*100):0;}
 function syncShipping(){const fee=$('[name=shipping_fee]');if(!fee)return;fee.disabled=!$('[name=home_delivery]').checked;fee.required=!fee.disabled;fee.min='0';estimate();}
+function sixMonthMedicalExpiry(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return '';
+  const [year,month,day]=value.split('-').map(Number),source=new Date(0);
+  source.setUTCFullYear(year,month-1,day);
+  if(year<1||source.getUTCFullYear()!==year||source.getUTCMonth()!==month-1||source.getUTCDate()!==day)return '';
+  const offset=month-1+6,targetYear=year+Math.floor(offset/12),targetMonth=offset%12;
+  if(targetYear>9999)return '';
+  const last=new Date(0);last.setUTCFullYear(targetYear,targetMonth+1,0);
+  return `${String(targetYear).padStart(4,'0')}-${String(targetMonth+1).padStart(2,'0')}-${String(Math.min(day,last.getUTCDate())).padStart(2,'0')}`;
+}
+function initializeMedicalDateDefault(){const expiry=$('[name=medical_expiry]');expiry.dataset.autoDefault=expiry.value?'false':'true';syncMedicalDateDefault();}
+function syncMedicalDateDefault(force=false){
+  const issued=$('[name=medical_date]'),expiry=$('[name=medical_expiry]');if(!issued||!expiry)return;
+  if(force||!expiry.value||expiry.dataset.autoDefault==='true'){expiry.value=sixMonthMedicalExpiry(issued.value);expiry.dataset.autoDefault='true';}
+}
 function renewalAttachments(a){return `<div class="section-title">Digitalizações finais e comprovativos</div><p class="subtle">Anexe a ficha final com as assinaturas e carimbos. Pode juntar outros documentos do mesmo processo. A fotografia é opcional e não impede o envio. Cada upload guarda uma versão separada.</p>${a.attachments.length?`<div class="scan-list">${a.attachments.map(f=>`<div class="scan-row"><div><strong>${esc(f.original_name)}</strong><small class="row-note">${esc(scanLabels[f.category])}${f.category==='signed_license'&&f.preparation_revision!==a.preparation_revision?' · Preparação anterior da ficha':''} · ${(f.size/1024/1024).toFixed(2)} MB · ${esc(f.uploaded_at.slice(0,10))}</small></div>${button('Descarregar','attachment-download',f.id,'small')}</div>`).join('')}</div>`:'<div class="notice">Ainda não existem documentos anexados a este processo.</div>'}<form id="attachment-form" enctype="multipart/form-data"><input type="hidden" name="application_id" value="${a.id}"><div class="fields">${select('category','Documento',Object.entries(scanLabels),'signed_license')}<label>Ficheiro digitalizado<input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required></label></div><p class="audit-note">PDF, JPEG ou PNG, até 20 MB. Selecionar “Ficha final assinada e carimbada” confirma a receção dessa ficha. A aplicação não verifica assinaturas nem carimbos.</p><div class="modal-footer"><button class="btn primary" type="submit">Anexar documento</button></div></form>`;}
 function applicationForm(id,personId){
   const a=state.applications.find(x=>x.id===Number(id));

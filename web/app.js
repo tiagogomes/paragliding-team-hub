@@ -90,6 +90,7 @@ function currentFormCatalog(){const id=$('[name=template_package]')?.value||stat
 function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100)+shippingAmount());}
 async function download(path,name){const res=await fetch(path,{headers:{'X-Club-Token':token}});if(!res.ok){const e=await res.json();throw new Error(e.error);}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function action(name,id){
+  if(name==='medical-expiry-default')return syncMedicalDateDefault(true);
   if(name==='new-quota')return quotaStartForm(id?Number(id):null);
   if(name==='quota-payment')return clubFeeForm(Number(id),licenseYear);
   if(name==='quota-gift')return giftForm(Number(id),licenseYear);
@@ -151,6 +152,8 @@ document.addEventListener('click',async event=>{
 document.addEventListener('input',event=>{if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(['club_fee','shipping_fee'].includes(event.target.name))estimate();});
 document.addEventListener('keydown',event=>{if(event.target.id==='license-year'&&event.key==='Enter'){event.preventDefault();try{selectLicenseYear(event.target.value);}catch(e){notify(e.message,true);}}});
 document.addEventListener('change',event=>{
+  if(event.target.name==='medical_date')syncMedicalDateDefault();
+  if(event.target.name==='medical_expiry')event.target.dataset.autoDefault='false';
   if(event.target.name==='home_delivery')syncShipping();
   if(event.target.id==='gift-status'){giftStatus=event.target.value;renderGiftResults();}
   if(event.target.id==='gift-eligibility'){giftEligibilityFilter=event.target.value;renderGiftResults();}

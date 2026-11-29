@@ -22,6 +22,7 @@ The licensing year is selected in the sidebar, persisted in browser storage and 
 - Payments, document receipt, submission, card arrival/delivery and gift delivery are distinct events. Monetary amounts use integer cents.
 - Federation obligations exclude club fees and optional card postage. Shipping is opt-in per process (`home_delivery`, `shipping_fee`) with club `default_shipping_fee` and editable per-process amount. Charges classify their recipient; legacy IDs preserve historical classification. Read [PROCESS_CHARGES.md](PROCESS_CHARGES.md). Annual reuse does not copy shipping choices or prices.
 - Photo receipt is optional and never blocks sending LP/LA processes. Signed-license uploads must match the current preparation revision; state derives current scan receipt so draft checkbox changes cannot lose an existing current scan. Missing-current-signature warnings distinguish older uploaded revisions. Medical uploads are acknowledged independently of manually reviewed examination date/validity; the detail page links directly to those fields.
+- Medical expiry defaults to six calendar months after the entered issue/exam date, clamped at month end. The server fills a blank expiry on save; the wizard proposes it immediately. Manual/saved values remain editable and preserved, with explicit **Calcular seis meses** recalculation. No issue date or clinical details are inferred from uploads. Tests cover leap years, month ends, blank dates and overrides.
 - Cancellation is audited and reversible through reopening. It preserves snapshots, scans, payments and any submitted batch. Completed card-delivered processes cannot cancel.
 - Cancelled processes cannot be edited, receive positive payments, generate PDFs, add scans, join batches or update cards. Refund movements remain possible. Dashboard/actionable filters and reusable annual choices exclude cancellations.
 - Club gifts require net payments reaching a positive same-year club fee; full licensing settlement is unnecessary. Standalone quota movements support associates without licensing processes. Delivery remains separately confirmed, once per associate/year. See [club gifts](CLUB_GIFTS.md).
@@ -49,6 +50,7 @@ node --check web/annual.js
 node --check web/seasons.js
 node tests/test_seasons.js
 node tests/test_quotas.js
+node tests/test_medical_dates.js
 ```
 
 Tests use temporary databases and synthetic associates. For manual browser QA, use a separate database directory and port. The form tests exercise the actual blank templates and field values; rendered outputs should also be reviewed when adapting a package.
