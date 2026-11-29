@@ -76,6 +76,6 @@ The frontend loads `/api/state` on startup and after its own successful mutation
 
 ## Verification history
 
-The current regression suite passed 42 tests. Coverage includes fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
+The current regression suite passed 45 tests. Coverage includes fees, payment/refund behavior, submission checks, personal-data snapshot refresh, frozen submitted snapshots, card ordering, import idempotency, legacy-date normalization/review, scan revisions, upload/download/backup paths, club-gift eligibility across years, standalone quota payments, club defaults, logo isolation and legacy configuration migration.
 
 Browser checks used isolated fictitious records for the renewal wizard, PDF generation, scan upload, incoming payment reconciliation, gift delivery/year separation, generic club identity/theme, and separate pilot/student default fees. This is functional verification, not a security audit, load test or two-operator acceptance test.

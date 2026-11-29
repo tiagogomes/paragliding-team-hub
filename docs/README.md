@@ -13,5 +13,5 @@ These files describe product requirements, implementation, limitations and propo
 - [Annual archives](ANNUAL_ARCHIVES.md): season ZIP, Excel-readable reports and reusable JSON base.
 - [Club gifts and quota eligibility](CLUB_GIFTS.md): club-to-associate gifts, partial-payment thresholds, standalone annual fees, delivery review and stale personal-data snapshots.
 
-The root [README](../README.md) remains the operating guide for the current local prototype. A proposed feature in these notes is not an implemented capability. The latest regression suite, including gift eligibility, standalone club fees and personal-data snapshot refresh, passed 42 automated tests; that is not a production-security or two-user concurrency assessment.
+The root [README](../README.md) remains the operating guide for the current local prototype. A proposed feature in these notes is not an implemented capability. The latest regression suite, including gift eligibility, standalone club fees, personal-data snapshot refresh and legacy-date import review, passed 45 automated tests; that is not a production-security or two-user concurrency assessment.
 

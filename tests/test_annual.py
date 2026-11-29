@@ -1,4 +1,5 @@
 import csv
+import copy
 import io
 import json
 from pathlib import Path
@@ -98,3 +99,50 @@ class AnnualTests(unittest.TestCase):
         path=next((self.store.path.parent/'attachments').iterdir())
         path.write_bytes(b'changed')
         with self.assertRaises(ValueError):self.archive()
+
+    def test_legacy_invalid_dates_round_trip_with_original_text_in_notes(self):
+        with self.store.connect() as db:
+            person=self.store.person(self.pid,db)
+            data={k:v for k,v in person.items() if k not in ('id','external_id')}
+            data.update({'birth_date':'forms','document_issued':'14/03/2020','document_expiry':'31/02/2028','notes':'Keep this note.'})
+            db.execute('UPDATE people SET data=? WHERE id=?',(json.dumps(data),self.pid))
+        with self.archive() as bundle:
+            base=json.loads(bundle.read('renewal-base.json'))
+            self.assertEqual(base['people'][0]['birth_date'],'forms')
+            self.assertEqual(json.loads(bundle.read('year-data.json'))['people'][0]['birth_date'],'forms')
+        original=copy.deepcopy(base)
+        target=Store(Path(self.temp.name)/'legacy-target'/'club.sqlite3')
+        preview=import_base(target,base)
+        self.assertEqual(len(preview['date_warnings']),3)
+        self.assertEqual(target.state()['people'],[])
+        self.assertEqual(base,original)
+        import_base(target,base,True,preview['preview_token'])
+        person=target.state()['people'][0]
+        self.assertEqual(person['birth_date'],'')
+        self.assertEqual(person['document_issued'],'2020-03-14')
+        self.assertEqual(person['document_expiry'],'')
+        self.assertIn('Keep this note.',person['notes'])
+        self.assertIn('forms',person['notes'])
+        self.assertIn('31/02/2028',person['notes'])
+        self.assertEqual(target.state()['applications'],[])
+        preview=import_base(target,base)
+        self.assertTrue(all(w['existing_preserved'] for w in preview['date_warnings']))
+        import_base(target,base,True,preview['preview_token'])
+        self.assertEqual(target.state()['people'][0]['notes'],person['notes'])
+
+    def test_invalid_date_repair_is_preview_bound_and_preserves_existing_corrections(self):
+        with self.archive() as bundle:
+            base=json.loads(bundle.read('renewal-base.json'))
+        base['people'][0]['birth_date']='forms'
+        preview=import_base(self.store,base)
+        self.assertTrue(preview['date_warnings'][0]['existing_preserved'])
+        changed=copy.deepcopy(base);changed['people'][0]['birth_date']='other text'
+        with self.assertRaises(ValueError):import_base(self.store,changed,True,preview['preview_token'])
+        import_base(self.store,base,True,preview['preview_token'])
+        self.assertEqual(self.store.person(self.pid)['notes'],'=1+1')
+
+    def test_valid_dates_and_empty_dates_do_not_warn(self):
+        with self.archive() as bundle:
+            base=json.loads(bundle.read('renewal-base.json'))
+        base['people'][0].update({'birth_date':'1990-01-01','document_issued':'','document_expiry':'2028-02-29'})
+        self.assertEqual(import_base(self.store,base)['date_warnings'],[])

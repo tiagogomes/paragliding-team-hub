@@ -5,6 +5,8 @@ import io
 import json
 import re
 import zipfile
+from copy import deepcopy
+from datetime import date, datetime
 from pathlib import Path
 from uuid import UUID
 from .store import PERSON_FIELDS, dates, now
@@ -109,7 +111,10 @@ def export_year(store, year, out):
             ).encode('utf-8'))
 
 
-def validate_base(base):
+PERSON_DATE_LABELS = {'birth_date':'Data de nascimento','document_issued':'Data de emissão do documento','document_expiry':'Validade do documento'}
+
+
+def validate_base(base, check_dates=True):
     if not isinstance(base, dict) or base.get('format') != 'club-manager-renewal-base' or base.get('version') != 1:
         raise ValueError('Ficheiro de base anual inválido ou versão não suportada.')
     try:
@@ -135,7 +140,8 @@ def validate_base(base):
             raise ValueError('Dados pessoais inválidos.')
         if not person.get('name', '').strip() or person.get('sex', '') not in ('', 'Masculino', 'Feminino'):
             raise ValueError('Nome ou sexo inválido.')
-        dates(person, ['birth_date','document_issued','document_expiry'])
+        if check_dates:
+            dates(person, PERSON_DATE_LABELS)
     seen = set()
     for choice in choices:
         if not isinstance(choice, dict) or choice.get('external_id') not in ids or choice.get('kind') not in ('LP','LA'):
@@ -150,8 +156,45 @@ def validate_base(base):
             raise ValueError('Tópicos anuais inválidos.')
 
 
+def prepare_base(base):
+    """Keep legacy text for review instead of rejecting a whole associate register."""
+    validate_base(base, check_dates=False)
+    clean = deepcopy(base)
+    warnings = []
+    for index, person in enumerate(clean['people'], 1):
+        for field, label in PERSON_DATE_LABELS.items():
+            original = person.get(field, '')
+            if not original:
+                continue
+            value = original.strip()
+            normalized = None
+            try:
+                normalized = date.fromisoformat(value).isoformat()
+            except ValueError:
+                for fmt in ['%d/%m/%Y','%d-%m-%Y','%d.%m.%Y']:
+                    try:
+                        normalized = datetime.strptime(value, fmt).date().isoformat()
+                        break
+                    except ValueError:
+                        pass
+            if normalized == original:
+                continue
+            action = 'normalized' if normalized else 'left_blank'
+            person[field] = normalized or ''
+            if not normalized:
+                note = f'Rever data importada — {label}: {original}'
+                person['notes'] = (person.get('notes','').rstrip() + '\n' + note).strip()
+                if len(person['notes']) > 20000:
+                    raise ValueError(f'Associado #{index}: corrija {label} no ficheiro; não há espaço nas notas para preservar o valor original.')
+            warnings.append({'person_index':index,'external_id':person['external_id'],'field':field,'label':label,
+                             'value':original,'normalized':normalized or '', 'action':action})
+    validate_base(clean)
+    return clean, warnings
+
+
 def import_base(store, base, commit=False, preview_token=None):
-    validate_base(base)
+    original_base = base
+    base, date_warnings = prepare_base(base)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE' if commit else 'BEGIN')
         existing = {r['external_id']: r for r in db.execute('SELECT * FROM people')}
@@ -165,10 +208,13 @@ def import_base(store, base, commit=False, preview_token=None):
                 raise ValueError('Existe um NIF com outra identificação. Resolva a duplicação antes de importar.')
         current = [dict(r) for r in db.execute('SELECT * FROM people ORDER BY id')]
         previous = [dict(r) for r in db.execute('SELECT * FROM renewal_bases ORDER BY person_id,source_year,kind')]
-        digest = hashlib.sha256(json_bytes([base, club_id, current, previous])).hexdigest()
+        digest = hashlib.sha256(json_bytes([original_base, club_id, current, previous])).hexdigest()
+        for warning in date_warnings:
+            warning['existing_preserved'] = warning['external_id'] in existing
         result = {'added': sum(p['external_id'] not in existing for p in base['people']),
                   'preserved': sum(p['external_id'] in existing for p in base['people']),
-                  'choices': len(base['choices']), 'source_year': int(base['source_year']), 'preview_token': digest}
+                  'choices': len(base['choices']), 'source_year': int(base['source_year']), 'preview_token': digest,
+                  'date_warnings':date_warnings}
         if not commit:
             return result
         if preview_token != digest:
@@ -184,5 +230,5 @@ def import_base(store, base, commit=False, preview_token=None):
             clean = {'options': c['options'], 'disciplines': normalize_disciplines(c['disciplines'])}
             db.execute('INSERT OR IGNORE INTO renewal_bases VALUES(?,?,?,?)',
                        (ids[c['external_id']], int(base['source_year']), c['kind'], json.dumps(clean)))
-        store.audit(db, 'import_annual_base', 'annual', int(base['source_year']), {k:v for k,v in result.items() if k != 'preview_token'})
+        store.audit(db, 'import_annual_base', 'annual', int(base['source_year']), {k:v for k,v in result.items() if k not in ('preview_token','date_warnings')})
         return result

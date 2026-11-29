@@ -23,7 +23,8 @@ async function previewAnnualBase(form){
   if(!file||file.size>9000000)throw new Error('Escolha renewal-base.json com até 9 MB.');
   const base=JSON.parse(await file.text()), result=await api('/api/annual-base/preview',{base});
   pendingAnnualBase={base,preview_token:result.preview_token};
-  $('#annual-import-preview').innerHTML=`<div class="notice info">Época de origem: ${result.source_year}. ${result.added} associado(s) a adicionar; ${result.preserved} existente(s) preservado(s); ${result.choices} referência(s) de escolhas anteriores. Nenhum processo será criado.</div>${button('Importar esta base','annual-import-commit','','primary')}`;
+  const warnings=result.date_warnings||[];
+  $('#annual-import-preview').innerHTML=`<div class="notice info">Época de origem: ${result.source_year}. ${result.added} associado(s) a adicionar; ${result.preserved} existente(s) preservado(s); ${result.choices} referência(s) de escolhas anteriores. Nenhum processo será criado.</div>${warnings.length?`<div class="notice"><strong>${warnings.length} campo(s) de data para rever.</strong><p>Datas reconhecidas são convertidas para AAAA-MM-DD. Valores inválidos ficam em branco e o texto original é preservado nas notas dos novos associados. Os registos já existentes não são alterados.</p><ul>${warnings.slice(0,20).map(w=>`<li>Associado #${w.person_index} · ${esc(w.label)}: ${esc(w.value.slice(0,80))} → ${w.existing_preserved?'registo existente preservado':w.action==='normalized'?esc(w.normalized):'por preencher; original nas notas'}</li>`).join('')}</ul>${warnings.length>20?'<p>Consulte as notas dos associados importados para rever os restantes valores inválidos.</p>':''}</div>`:''}${button('Importar esta base','annual-import-commit','','primary')}`;
 }
 async function commitAnnualBase(){
   if(!pendingAnnualBase)throw new Error('Pré-visualize primeiro a base anual.');

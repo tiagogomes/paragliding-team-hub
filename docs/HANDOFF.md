@@ -28,6 +28,8 @@ Reviewed original blank forms, field maps, fees, manifests and checksums live un
 
 Annual ZIP archives contain CSV reports, exact JSON records, scans, uploaded branding and form packages. `renewal-base.json` imports associates and prior choices, preserving existing corrections without rolling payments, evidence or delivery status into new processes. UUIDs provide club/person identity; previews are bound to payload and database state. See [annual archives](ANNUAL_ARCHIVES.md).
 
+`prepare_base` handles legacy date text before strict validation. Preview warnings identify fields normalized from supported local formats or left blank with original text preserved in notes. Existing records remain untouched. Preview hashes bind the original payload, so changing an invalid date after preview still invalidates confirmation. Exact annual exports retain original source text.
+
 Full backups include canonical `data/club.sqlite3`, attachments, uploaded branding and forms. Restoration should select the restored database explicitly; annual base import is not an exact database restore.
 
 ## Validation
