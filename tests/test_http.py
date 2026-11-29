@@ -71,6 +71,23 @@ class HttpTests(unittest.TestCase):
                 with opener.open(Request(root + '/api/applications', data=json.dumps(payload).encode(), headers=headers)) as response:
                     aid = json.load(response)['id']
                 app=store.application(aid)
+                # Incomplete drafts are saved, but direct PDF requests cannot bypass required fields.
+                with self.assertRaises(HTTPError) as incomplete_pdf:
+                    opener.open(Request(root+f'/api/pdf?id={aid}', headers=headers))
+                self.assertEqual(incomplete_pdf.exception.code, 400)
+                self.assertIn('campos obrigatórios', json.load(incomplete_pdf.exception)['error'])
+                with store.connect() as db:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='generate_pdf'").fetchone()[0], 0)
+                app['person_updates'] = {'name':'Pessoa de teste', 'birth_date':'1990-05-20',
+                    'address':'Rua teste', 'postal_code':'1000-001', 'city':'Lisboa',
+                    'document_number':'123', 'document_type':'Cartão Cidadão', 'nationality':'Portugal',
+                    'sex':'Masculino', 'nif':'123456789', 'license_number':'12345'}
+                store.save_application(app)
+                self.assertEqual(store.application(aid)['form_blockers'], [])
+                # Missing payment, medical dates and signed uploads do not prevent preparation.
+                with opener.open(Request(root+f'/api/pdf?id={aid}', headers=headers)) as response:
+                    self.assertEqual(response.headers['Content-Type'], 'application/pdf')
+                    self.assertTrue(response.read().startswith(b'%PDF-'))
                 self.assertEqual((app['federation_cents'],app['club_cents'],app['shipping_cents'],app['total_cents']),(22500,2500,250,25250))
                 with opener.open(Request(root+'/api/export?year=2028',headers=headers)) as response:
                     self.assertEqual(len(response.read().decode('utf-8-sig').splitlines()),1)

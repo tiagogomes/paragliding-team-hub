@@ -40,7 +40,7 @@ function showWizard(a={}){
         <div id="student-fields"></div>
       </fieldset>
       <fieldset data-renewal-step="3" hidden><legend>Reveja o total e prepare a ficha</legend><div id="renewal-review"></div>
-        <p class="notice info">Ao concluir, o processo fica guardado e a ficha preenchida é descarregada para revisão, assinatura e carimbo. Depois, anexe a digitalização final ao processo.</p>
+        <p class="notice info">Ao concluir, o processo fica guardado. A ficha só é gerada quando todos os campos obrigatórios estiverem preenchidos. Depois de a rever, assinar e carimbar, anexe a digitalização final ao processo.</p>
         <div class="section-title">Documentos já disponíveis (pode completar depois)</div><div class="fields">
           ${input('medical_date','Data de emissão do atestado / exame médico',a.medical_date,'date')}${input('medical_expiry','Validade do atestado (editável)',a.medical_expiry,'date')}
           <p class="audit-note full">Por defeito, a validade é seis meses após a emissão. Ajuste a data se o atestado indicar outra validade. ${button('Calcular seis meses','medical-expiry-default','','small')}</p>

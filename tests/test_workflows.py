@@ -56,6 +56,36 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cents(bad)
 
+    def test_form_requirements_are_independent_of_submission_steps(self):
+        data = self.application()
+        data.update(medical_date='', medical_expiry='', signed_form_received=False, photo_received=False)
+        aid = self.store.save_application(data)
+        app = self.store.application(aid)
+        self.assertEqual(app['form_blockers'], [])
+        self.assertTrue(app['blockers'])
+        for key in ['name', 'birth_date', 'address', 'postal_code', 'city', 'document_number', 'document_type', 'nationality', 'sex', 'nif', 'license_number']:
+            incomplete = copy.deepcopy(app)
+            incomplete['snapshot'][key] = ''
+            self.assertTrue(self.store.form_blockers(incomplete), key)
+        app['snapshot']['license_number'] = ''
+        app['options'] = ['issue']
+        self.assertEqual(self.store.form_blockers(app), [])
+        app['organization']['club_name'] = ''
+        self.assertIn('Nome do clube por preencher', self.store.form_blockers(app))
+
+    def test_student_form_requires_instructor_and_school(self):
+        aid = self.store.save_application(self.application('LA'))
+        app = self.store.application(aid)
+        self.assertIn('Instrutor e número de licença por preencher', app['form_blockers'])
+        app.update(instructor='Instrutor teste', instructor_license='123')
+        for key in ['school_name', 'school_license', 'school_year']:
+            app['organization'][key] = 'Teste'
+        self.assertEqual(self.store.form_blockers(app), [])
+        for key in ['school_name', 'school_license', 'school_year']:
+            incomplete = copy.deepcopy(app)
+            incomplete['organization'][key] = ''
+            self.assertTrue(self.store.form_blockers(incomplete), key)
+
     def test_partial_payment_refund_and_no_premature_submission(self):
         aid = self.store.save_application(self.application())
         self.store.payment({'application_id': aid, 'amount': '100', 'paid_date': '2026-11-28', 'method': 'Numerário'})

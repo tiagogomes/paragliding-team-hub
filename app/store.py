@@ -209,13 +209,13 @@ class Store:
         data['shipping_cents'] = sum(x['cents'] for x in data['charges'] if charge_recipient(x)=='shipping')
         data['paid_cents'] = sum(x['amount_cents'] for x in data['payments'])
         data['balance_cents'] = data['total_cents'] - data['paid_cents']
+        data['form_blockers'] = self.form_blockers(data)
         data['blockers'] = self.blockers(data)
         return data
 
     @staticmethod
-    def blockers(app):
-        if app.get('cancelled_at'):
-            return ['Processo cancelado']
+    def form_blockers(app):
+        """Required license-form data, independent of payment and signed scans."""
         out = []
         p = app['snapshot']
         required = ['name', 'birth_date', 'address', 'postal_code', 'city', 'document_number', 'document_type', 'nationality', 'sex', 'nif']
@@ -224,6 +224,21 @@ class Store:
                 out.append('Dados em falta: ' + field)
         if app['kind'] == 'LP' and 'renew' in app['options'] and not p.get('license_number'):
             out.append('Número de licença em falta')
+        if app['kind'] == 'LA' and (not app.get('instructor') or not app.get('instructor_license')):
+            out.append('Instrutor e número de licença por preencher')
+        organization = app.get('organization', {})
+        if app['kind'] == 'LA' and any(not organization.get(k) for k in ['school_name', 'school_license', 'school_year']):
+            out.append('Dados da escola por preencher nas definições (volte a guardar o processo)')
+        if app['kind'] == 'LP' and not organization.get('club_name'):
+            out.append('Nome do clube por preencher')
+        return out
+
+    @staticmethod
+    def blockers(app):
+        if app.get('cancelled_at'):
+            return ['Processo cancelado']
+        out = Store.form_blockers(app)
+        p = app['snapshot']
         if not any(f['category']=='medical' for f in app.get('attachments',[])):
             out.append('Exame médico final assinado por anexar')
         if not app.get('medical_date') or not app.get('medical_expiry'):
@@ -241,13 +256,6 @@ class Store:
             age = on.year - born.year - ((on.month, on.day) < (born.month, born.day))
             if age < 18 and not app.get('guardian_received'):
                 out.append('Mod.06 / autorização do encarregado de educação por receber')
-        if app['kind'] == 'LA' and (not app.get('instructor') or not app.get('instructor_license')):
-            out.append('Instrutor e número de licença por preencher')
-        organization = app.get('organization', {})
-        if app['kind'] == 'LA' and any(not organization.get(k) for k in ['school_name', 'school_license', 'school_year']):
-            out.append('Dados da escola por preencher nas definições (volte a guardar o processo)')
-        if app['kind'] == 'LP' and not organization.get('club_name'):
-            out.append('Nome do clube por preencher')
         if app['balance_cents'] > 0:
             out.append('Pagamento em falta')
         return out

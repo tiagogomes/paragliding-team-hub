@@ -153,6 +153,8 @@ def make_handler(store, port):
                     kind = params.get('kind', [application['kind']])[0]
                     if kind not in [application['kind'], 'MED']:
                         raise ValueError('Tipo de formulário inválido.')
+                    if kind != 'MED' and application['form_blockers']:
+                        raise ValueError('Preencha os campos obrigatórios antes de gerar a ficha: ' + '; '.join(application['form_blockers']))
                     raw = generate(ROOT, kind, application['snapshot'], application, application.get('organization', store.settings()))
                     with store.connect() as db:
                         store.audit(db, 'generate_pdf', 'application', application['id'], {'kind': kind})

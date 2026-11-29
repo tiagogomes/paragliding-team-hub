@@ -97,6 +97,8 @@ Entering a medical certificate's issue/exam date proposes an expiry six calendar
 
 Before sending an LP/LA process to FPVL, upload the **final signed medical exam** under **Exame médico final assinado (obrigatório para envio)**. Recording its dates alone is insufficient. The submission checks that this attachment exists and its stored file is unchanged. Draft preparation can be saved before upload. Quota-only renewals require no medical exam, and photos remain optional.
 
+**Guardar e gerar ficha** saves the preparation but generates the license PDF only when its mandatory personal fields, renewal license number and applicable club/school/instructor details are complete. Otherwise, the saved process opens with the missing fields listed. Direct license PDF downloads enforce the same check. Payment and returned signed documents are checked at federation submission and do not prevent generating the form for signature. The separate medical questionnaire can still be prepared for the doctor to complete.
+
 New final signed license forms and medical exams are saved under `data/attachments` with readable filenames such as `12345_form_2027_<unique-id>.pdf` and `12345_exam_2027_<unique-id>.pdf`. When the license number is unavailable, the pilot's name is used instead. The year and unique ID distinguish processes and repeated uploads. Existing attachments keep their current filenames; the original upload name is also retained.
 
 ## Annual gifts

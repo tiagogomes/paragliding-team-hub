@@ -185,7 +185,11 @@ document.addEventListener('submit',async event=>{
     if(form.getAttribute('id')==='batch-form')data.ids=data.ids.split(',').map(Number);
     if(data.id)data.id=Number(data.id);else delete data.id;
     const result=await api(routes[form.getAttribute('id')],data);await reload();
-    if(form.getAttribute('id')==='application-form'){await download(`/api/pdf?id=${result.id}`,`licenca-${state.applications.find(a=>a.id===result.id).year}-${result.id}.pdf`);}
+    if(form.getAttribute('id')==='application-form'){
+      const saved=state.applications.find(a=>a.id===result.id);
+      if(saved.form_blockers.length){applicationForm(result.id);$('#modal-error').textContent='Processo guardado. A ficha não foi gerada. Preencha os campos obrigatórios: '+saved.form_blockers.join('; ');return;}
+      await download(`/api/pdf?id=${result.id}`,`licenca-${saved.year}-${result.id}.pdf`);
+    }
     if(['cancellation-form','payment-form','card-form','application-form'].includes(form.getAttribute('id'))){applicationForm(result.id||data.id||Number(data.application_id));}else if($('#modal').open)$('#modal').close();
     notify('Registo guardado.');
   }catch(e){if($('#modal').open)$('#modal-error').textContent=e.message;else notify(e.message,true);}finally{submit.disabled=false;}
