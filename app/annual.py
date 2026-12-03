@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import UUID
 from .store import PERSON_FIELDS, dates, now, charge_recipient
 from .disciplines import normalize_disciplines
+from .date_display import date_column
 
 
 def year_number(value):
@@ -30,7 +31,7 @@ def csv_bytes(rows, fields):
     for row in rows:
         values = []
         for key in fields:
-            value = row.get(key, '')
+            value = date_column(key, row.get(key, ''))
             if isinstance(value, (list, dict)):
                 value = json.dumps(value, ensure_ascii=False)
             # Spreadsheet software must not execute imported text as formulas.

@@ -26,6 +26,10 @@ The launcher opens http://127.0.0.1:8765 in your browser. Keep its PowerShell wi
 
 Existing installations retain their configured database and club identity.
 
+Saving associates or renewal preparations accepts valid dates in ISO (`2020-08-19`) or day-first format (`19/8/2020`, also dash/dot separators), storing them in ISO format. This also covers identity-document dates inherited from older imports. Invalid dates identify the field to correct; conversion preserves the actual date, including an expiry already in the past.
+
+All date-entry fields and dates displayed in the app use **dd/mm/yyyy**, independent of the laptop's browser region. Type dates such as `19/08/2020`; invalid calendar dates are rejected. CSV reports also use Portuguese dates (timestamps retain their time and timezone). Database/API records and archival JSON keep ISO dates for sorting, calculations and reliable reimport. Prefilled PDF dates already use the Portuguese format.
+
 ### Optional private-network access
 
 Stop the existing server with Ctrl+C. Find the hosting computer's private IPv4 address with `ipconfig`, then start with that address (example):
@@ -148,6 +152,7 @@ node --check web/seasons.js
 node tests/test_seasons.js
 node tests/test_quotas.js
 node tests/test_medical_dates.js
+node tests/test_dates.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

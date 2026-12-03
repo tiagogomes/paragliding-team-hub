@@ -43,6 +43,9 @@ class AnnualTests(unittest.TestCase):
             self.assertEqual(rows[0]['notes'],"'=1+1")
             self.assertEqual(record['applications'][0]['paid_cents'],500)
             self.assertEqual(record['gifts'][0]['status'],'delivered')
+            self.assertEqual(record['gifts'][0]['delivered_date'],'2026-11-29')
+            gift_rows=list(csv.DictReader(io.StringIO(bundle.read('ofertas.csv').decode('utf-8-sig')),delimiter=';'))
+            self.assertEqual(gift_rows[0]['delivered_date'],'29/11/2026')
             self.assertEqual(record['club_fee_payments'][0]['amount_cents'],2000)
             self.assertIn('quotas-sem-licenca.csv',bundle.namelist())
             scan=record['documents'][0]

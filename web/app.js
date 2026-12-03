@@ -3,7 +3,7 @@ const token = document.querySelector('meta[name="club-token"]').content;
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = cents => new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(cents / 100);
-const today = () => new Intl.DateTimeFormat('en-CA', {year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 let state, view = 'overview', search = '', filter = 'all';
 async function api(path, data) {
   const response = await fetch(path, {method:data === undefined ? 'GET' : 'POST', headers:{'X-Club-Token':token,'Content-Type':'application/json'}, ...(data === undefined ? {} : {body:JSON.stringify(data)})});
@@ -55,7 +55,7 @@ function render(){
   } else if(view==='gifts'){
     renderGifts();
   } else if(view==='batches'){
-    $('#content').innerHTML=pageHeading('Envios à FPVL · '+licenseYear,'Lotes com processos da época selecionada. Os valores de cada lote incluem todos os seus processos, mesmo de outras épocas.',button('Selecionar processos','go-applications','','primary'))+state.batches.filter(b=>a.some(x=>x.batch?.id===b.id)).map(b=>`<div class="panel"><div class="panel-heading"><h2>${esc(b.name)}</h2><span class="subtle">${esc(b.sent_date)} · ${esc(b.reference)}</span></div><div class="detail-line"><span>Federação: previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div><p>${button('Pagamentos à federação','federation-payment',b.id,'small')}</p>${applicationTable(a.filter(x=>x.batch?.id===b.id))}</div>`).join('')+(!a.some(x=>x.batch)?'<div class="panel empty">Ainda não existem envios nesta época.</div>':'');
+    $('#content').innerHTML=pageHeading('Envios à FPVL · '+licenseYear,'Lotes com processos da época selecionada. Os valores de cada lote incluem todos os seus processos, mesmo de outras épocas.',button('Selecionar processos','go-applications','','primary'))+state.batches.filter(b=>a.some(x=>x.batch?.id===b.id)).map(b=>`<div class="panel"><div class="panel-heading"><h2>${esc(b.name)}</h2><span class="subtle">${esc(portugueseDate(b.sent_date))} · ${esc(b.reference)}</span></div><div class="detail-line"><span>Federação: previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div><p>${button('Pagamentos à federação','federation-payment',b.id,'small')}</p>${applicationTable(a.filter(x=>x.batch?.id===b.id))}</div>`).join('')+(!a.some(x=>x.batch)?'<div class="panel empty">Ainda não existem envios nesta época.</div>':'');
   } else {
     $('#content').innerHTML=pageHeading('Importação e definições','Configure o clube e mantenha uma cópia dos seus registos.')+
       `<div class="grid-two"><div class="panel"><h2>Importar base de associados</h2><p class="subtle">Lê a folha PILOTOS do ficheiro de Excel fornecido. Os dados pessoais são importados sem executar macros.</p><div class="notice">As opções anuais, quotas calculadas e totais antigos não são importados como pagamentos ou pedidos confirmados. Existem fórmulas com referências partidas.</div>${button('Pré-visualizar importação','preview-import','','primary')}<div id="import-preview"></div></div><div class="panel"><h2>Configuração do clube</h2>${clubSettingsForm()}</div></div><div class="panel"><h2>Cópia de segurança</h2><p class="subtle">O ZIP inclui os associados, processos, movimentos, lotes, histórico e documentos anexados. O ZIP também inclui a biblioteca de formulários. Guarde o Excel original em separado.</p>${button('Descarregar base de dados','backup')}<p class="audit-note">Protótipo local para um computador. Acesso por vários administradores exige autenticação e alojamento antes de utilização em rede.</p></div>`;
@@ -73,7 +73,7 @@ function renderResults(){
     $('#results').innerHTML=applicationTable(applicationsForYear(state.applications,licenseYear).filter(x=>(x.snapshot.name+' '+x.id).toLocaleLowerCase('pt').includes(term)&&match(x)),true);
   }
 }
-function input(name,label,value='',type='text',cls=''){return `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" ${type==='number'?'step="0.01"':''} value="${esc(value)}"></label>`;}
+function input(name,label,value='',type='text',cls=''){const isDate=type==='date';return `<label class="${cls}">${esc(label)}<input name="${name}" type="${isDate?'text':type}" ${isDate?'data-portuguese-date placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" aria-description="Data no formato dia/mês/ano"':''} ${type==='number'?'step="0.01"':''} value="${esc(isDate?portugueseDate(value):value)}"></label>`;}
 function select(name,label,options,value=''){return `<label>${label}<select name="${name}">${options.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;}
 function check(name,label,checked=false){return `<label class="check"><input type="checkbox" name="${name}" ${checked?'checked':''}>${label}</label>`;}
 function modal(title,content){$('#modal-content').innerHTML=`<div class="modal-title"><h2>${esc(title)}</h2>${button('Fechar','close','','small')}</div><div id="modal-error" role="alert"></div>${content}`;if(!$('#modal').open)$('#modal').showModal();}
@@ -131,7 +131,7 @@ async function action(name,id){
   if(name==='backup')return download('/api/backup/full','club-backup-completo.zip');
   if(name==='federation-payment'){
     const b=state.batches.find(x=>x.id===Number(id));
-    modal(`Pagamentos FPVL · ${b.name}`,`<p class="subtle">Registe transferências já efetuadas. Esta ação apenas regista o movimento.</p><div class="detail-line"><span>Previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div>${b.payments.map(p=>`<div class="detail-line"><span>${esc(p.paid_date)} · ${esc(p.reference)}</span><strong>${money(p.amount_cents)}</strong></div>`).join('')}<form id="federation-payment-form"><input type="hidden" name="batch_id" value="${b.id}"><div class="fields">${input('amount','Valor transferido (€), negativo para estorno','','number')}${input('paid_date','Data',today(),'date')}${input('reference','Referência do comprovativo','','text','full')}</div>${footer('Registar pagamento')}</form>`);
+    modal(`Pagamentos FPVL · ${b.name}`,`<p class="subtle">Registe transferências já efetuadas. Esta ação apenas regista o movimento.</p><div class="detail-line"><span>Previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div>${b.payments.map(p=>`<div class="detail-line"><span>${esc(portugueseDate(p.paid_date))} · ${esc(p.reference)}</span><strong>${money(p.amount_cents)}</strong></div>`).join('')}<form id="federation-payment-form"><input type="hidden" name="batch_id" value="${b.id}"><div class="fields">${input('amount','Valor transferido (€), negativo para estorno','','number')}${input('paid_date','Data',today(),'date')}${input('reference','Referência do comprovativo','','text','full')}</div>${footer('Registar pagamento')}</form>`);
   }
   if(name==='preview-import'){
     const p=await api('/api/import/preview');
@@ -149,9 +149,10 @@ document.addEventListener('click',async event=>{
   const el=event.target.closest('[data-action]');if(!el)return;el.disabled=true;
   try{await action(el.dataset.action,el.dataset.id);}catch(e){if($('#modal').open)$('#modal-error').textContent=e.message;else notify(e.message,true);}finally{el.disabled=false;}
 });
-document.addEventListener('input',event=>{if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(['club_fee','shipping_fee'].includes(event.target.name))estimate();});
+document.addEventListener('input',event=>{if(event.target.matches('[data-portuguese-date]'))dateInputValue(event.target);if(event.target.id==='gift-search'){giftSearch=event.target.value;renderGiftResults();}if(event.target.id==='search'){search=event.target.value;renderResults();}if(['club_fee','shipping_fee'].includes(event.target.name))estimate();});
 document.addEventListener('keydown',event=>{if(event.target.id==='license-year'&&event.key==='Enter'){event.preventDefault();try{selectLicenseYear(event.target.value);}catch(e){notify(e.message,true);}}});
 document.addEventListener('change',event=>{
+  if(event.target.matches('[data-portuguese-date]')){const iso=dateInputValue(event.target);if(iso)event.target.value=portugueseDate(iso);}
   if(event.target.name==='medical_date')syncMedicalDateDefault();
   if(event.target.name==='medical_expiry')event.target.dataset.autoDefault='false';
   if(event.target.name==='home_delivery')syncShipping();
@@ -170,7 +171,7 @@ document.addEventListener('change',event=>{
   }
 });
 document.addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.target, data=Object.fromEntries(new FormData(form));const submit=form.querySelector('[type=submit]');submit.disabled=true;
+  event.preventDefault();const form=event.target;if(!validateDateFields(form))return;const data=Object.fromEntries(new FormData(form));form.querySelectorAll('[data-portuguese-date]').forEach(field=>{if(!field.disabled)data[field.name]=isoDate(field.value);});const submit=form.querySelector('[type=submit]');submit.disabled=true;
   try{
     if(form.getAttribute('id')==='quota-start-form'){clubFeeForm(Number(data.person_id),validLicenseYear(data.year));return;}
       if(form.getAttribute('id')==='annual-import-form'){await previewAnnualBase(form);return;}
@@ -181,7 +182,7 @@ document.addEventListener('submit',async event=>{
     if(form.getAttribute('id')==='settings-form')data.default_disciplines=[...form.querySelectorAll('[name=default_disciplines]:checked')].map(el=>el.value);
     if(form.getAttribute('id')==='application-form')data.disciplines=[...form.querySelectorAll('[name=disciplines]:checked')].map(el=>el.value);
     if(form.getAttribute('id')==='application-form'){data.home_delivery=form.elements.home_delivery.checked;data.shipping_fee=data.home_delivery?form.elements.shipping_fee.value:'0.00';}
-    if(form.getAttribute('id')==='application-form'){data.options=[...form.querySelectorAll('[name=options]:checked')].map(el=>el.value);data.year=Number(form.elements.year.value);['signed_form_received','photo_received','guardian_received'].forEach(k=>data[k]=form.elements[k].checked);data.person_updates={};personalKeys.forEach(k=>data.person_updates[k]=form.elements['person_'+k].value);}
+    if(form.getAttribute('id')==='application-form'){data.options=[...form.querySelectorAll('[name=options]:checked')].map(el=>el.value);data.year=Number(form.elements.year.value);['signed_form_received','photo_received','guardian_received'].forEach(k=>data[k]=form.elements[k].checked);data.person_updates={};personalKeys.forEach(k=>data.person_updates[k]=data['person_'+k]);}
     if(form.getAttribute('id')==='batch-form')data.ids=data.ids.split(',').map(Number);
     if(data.id)data.id=Number(data.id);else delete data.id;
     const result=await api(routes[form.getAttribute('id')],data);await reload();

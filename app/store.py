@@ -38,7 +38,22 @@ def cents(value):
 def dates(data, keys):
     for key in keys:
         if data.get(key):
-            date.fromisoformat(data[key])
+            value = str(data[key]).strip()
+            try:
+                normalized = date.fromisoformat(value).isoformat()
+            except ValueError:
+                normalized = None
+                for fmt in ('%d/%m/%Y', '%d-%m-%Y', '%d.%m.%Y'):
+                    try:
+                        normalized = datetime.strptime(value, fmt).date().isoformat()
+                        break
+                    except ValueError:
+                        pass
+                if normalized is None:
+                    label = {'birth_date':'data de nascimento', 'document_issued':'data de emissão do documento',
+                             'document_expiry':'validade do documento'}.get(key, key)
+                    raise ValueError(f'Data inválida em {label}: {value}. Use AAAA-MM-DD ou DD/MM/AAAA.') from None
+            data[key] = normalized
 
 
 def charge_recipient(charge):
@@ -321,9 +336,9 @@ class Store:
                 person = {**person, **{k: str(v).strip() for k, v in updates.items()}}
                 if not person.get('name'):
                     raise ValueError('Indique o nome do associado.')
-                dates(person, ['birth_date', 'document_issued', 'document_expiry'])
                 if person.get('sex') not in ('', 'Masculino', 'Feminino'):
                     raise ValueError('Sexo inválido para o modelo PDF.')
+            dates(person, ['birth_date', 'document_issued', 'document_expiry'])
             if data.get('id'):
                 old = self.application(data['id'], db)
                 if old.get('cancelled_at'):
@@ -540,7 +555,9 @@ class Store:
         delivered_date = str(data.get('delivered_date', '')).strip()
         collected_by = str(data.get('collected_by', '')).strip()
         if status == 'delivered':
-            dates({'delivered_date': delivered_date}, ['delivered_date'])
+            delivery = {'delivered_date': delivered_date}
+            dates(delivery, ['delivered_date'])
+            delivered_date = delivery['delivered_date']
             if not delivered_date or not collected_by:
                 raise ValueError('A entrega exige data e identificação de quem recebeu.')
         elif delivered_date or collected_by:

@@ -24,6 +24,7 @@ from .store import Store
 from .branding import save_logo, theme
 from .form_packages import load_package, validated_packages
 from .annual import export_year, import_base, year_number
+from .date_display import portuguese_date
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -122,7 +123,7 @@ def make_handler(store, port, host='127.0.0.1'):
                 if not path.is_file():
                     return self.reply({'error': 'Logótipo não encontrado.'}, status=404)
                 return self.reply(path.read_bytes(), 'image/png' if path.suffix == '.png' else 'image/jpeg')
-            if parsed.path in ['/', '/app.js', '/seasons.js', '/quotas.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
+            if parsed.path in ['/', '/app.js', '/dates.js', '/seasons.js', '/quotas.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
                 name = 'index.html' if parsed.path == '/' else parsed.path[1:]
                 raw = (ROOT / 'web' / name).read_bytes()
                 if name == 'index.html':
@@ -189,8 +190,8 @@ def make_handler(store, port, host='127.0.0.1'):
                             continue
                         row = [a['id'], a['year'], a['kind'], a['snapshot']['name'],
                                f'{a["total_cents"]/100:.2f}', f'{a["paid_cents"]/100:.2f}', f'{a["balance_cents"]/100:.2f}',
-                               a['batch']['name'] if a['batch'] else '', a.get('submitted_date', ''),
-                               a.get('card_received_date', ''), a.get('card_delivered_date', ''), a.get('delivered_to', ''), a.get('cancelled_at',''), a.get('cancellation_reason',''),
+                               a['batch']['name'] if a['batch'] else '', portuguese_date(a.get('submitted_date', '')),
+                               portuguese_date(a.get('card_received_date', '')), portuguese_date(a.get('card_delivered_date', '')), a.get('delivered_to', ''), portuguese_date(a.get('cancelled_at',''), timestamp=True), a.get('cancellation_reason',''),
                                f'{a["federation_cents"]/100:.2f}',f'{a["club_cents"]/100:.2f}',f'{a["shipping_cents"]/100:.2f}', 'Envio para casa' if a['home_delivery'] else 'Entrega pelo clube']
                         writer.writerow([("'" + str(v)) if isinstance(v, str) and v.lstrip().startswith(('=', '+', '-', '@')) else v for v in row])
                     return self.reply(b'\xef\xbb\xbf' + text.getvalue().encode('utf-8'), 'text/csv; charset=utf-8', filename='processos.csv')
