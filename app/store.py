@@ -461,6 +461,32 @@ class Store:
                        (app['id'], amount, data['paid_date'], data['method'], str(data.get('reference', '')), now()))
             self.audit(db, 'payment', 'application', app['id'], {'cents': amount, 'reference': data.get('reference', '')})
 
+    def correct_payment_method(self, data):
+        source = data.get('source')
+        tables = {'license':'payments', 'quota':'club_fee_payments'}
+        if source not in tables or data.get('method') not in ('Transferência', 'Numerário', 'MB WAY', 'Outro'):
+            raise ValueError('Origem ou método de pagamento inválido.')
+        payment_id = int(data['payment_id'])
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute(f'SELECT * FROM {tables[source]} WHERE id=?', (payment_id,)).fetchone()
+            if not row:
+                raise ValueError('Pagamento não encontrado. Atualize a página.')
+            if data.get('expected_method') != row['method']:
+                raise ValueError('O método deste pagamento foi alterado. Atualize a página antes de corrigir.')
+            if source == 'license':
+                app = self.application(row['application_id'], db)
+                result = {'application_id':app['id'], 'person_id':app['person_id'], 'year':app['year']}
+            else:
+                result = {'person_id':row['person_id'], 'year':row['year']}
+            if row['method'] != data['method']:
+                db.execute(f'UPDATE {tables[source]} SET method=? WHERE id=?', (data['method'],payment_id))
+                self.audit(db, 'correct_payment_method', 'application' if source == 'license' else 'person',
+                           result.get('application_id', result['person_id']),
+                           {'source':source, 'payment_id':payment_id, 'previous_method':row['method'],
+                            'method':data['method'], 'amount_cents':row['amount_cents'], 'paid_date':row['paid_date']})
+        return {'source':source, 'payment_id':payment_id, **result}
+
     def batch(self, data):
         ids = list(dict.fromkeys(int(x) for x in data.get('ids', [])))
         if not ids or not str(data.get('name', '')).strip() or not data.get('sent_date'):

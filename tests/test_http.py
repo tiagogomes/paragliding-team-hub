@@ -76,6 +76,9 @@ class HttpTests(unittest.TestCase):
                     html = response.read().decode()
                     self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
                 token = re.search('name="club-token" content="([^"]+)"', html).group(1)
+                self.assertIn('/payments.js',html)
+                with opener.open(root+'/payments.js') as response:
+                    self.assertIn(b'function summarizePayments', response.read())
                 with self.assertRaises(HTTPError) as denied:
                     opener.open(root + '/api/state')
                 self.assertEqual(denied.exception.code, 403)
@@ -116,6 +119,16 @@ class HttpTests(unittest.TestCase):
                 with opener.open(Request(root + '/api/applications', data=json.dumps(payload).encode(), headers=headers)) as response:
                     aid = json.load(response)['id']
                 app=store.application(aid)
+                with opener.open(Request(root+'/api/payments',data=json.dumps({'application_id':aid,'amount':'10','paid_date':'2026-12-12','method':'Transferência'}).encode(),headers=headers)) as response:
+                    self.assertTrue(json.load(response)['ok'])
+                payment=store.application(aid)['payments'][-1]
+                correction={'source':'license','payment_id':payment['id'],'expected_method':'Transferência','method':'Numerário'}
+                with opener.open(Request(root+'/api/payments/method',data=json.dumps(correction).encode(),headers=headers)) as response:
+                    self.assertEqual(json.load(response)['payment_id'],payment['id'])
+                self.assertEqual(store.application(aid)['payments'][-1]['method'],'Numerário')
+                with self.assertRaises(HTTPError) as stale_method:
+                    opener.open(Request(root+'/api/payments/method',data=json.dumps(correction).encode(),headers=headers))
+                self.assertEqual(stale_method.exception.code,400)
                 # Incomplete drafts are saved, but direct PDF requests cannot bypass required fields.
                 with self.assertRaises(HTTPError) as incomplete_pdf:
                     opener.open(Request(root+f'/api/pdf?id={aid}', headers=headers))

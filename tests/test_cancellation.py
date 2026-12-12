@@ -77,6 +77,16 @@ class CancellationTests(unittest.TestCase):
         self.assertEqual(self.store.state()['batches'][0],before)
         with self.assertRaises(ValueError):self.store.cancel_application({'id':a['id'],'version':a['version']-1},True)
 
+    def test_method_correction_preserves_submitted_forms_and_federation_totals(self):
+        self.store.batch({'ids':[self.aid],'name':'Lote','sent_date':'2026-11-29'})
+        before=self.store.application(self.aid)
+        batches=self.store.state()['batches']
+        payment=before['payments'][0]
+        self.store.correct_payment_method({'source':'license','payment_id':payment['id'],'expected_method':payment['method'],'method':'Transferência'})
+        before['payments'][0]['method']='Transferência'
+        self.assertEqual(self.store.application(self.aid),before)
+        self.assertEqual(self.store.state()['batches'],batches)
+
     def test_delete_cancelled_process_frees_slot_and_removes_scans_payments(self):
         # A saved v1 process can be replaced by a new active-v2 preparation.
         with self.store.connect() as db:

@@ -123,7 +123,7 @@ def make_handler(store, port, host='127.0.0.1'):
                 if not path.is_file():
                     return self.reply({'error': 'Logótipo não encontrado.'}, status=404)
                 return self.reply(path.read_bytes(), 'image/png' if path.suffix == '.png' else 'image/jpeg')
-            if parsed.path in ['/', '/app.js', '/dates.js', '/seasons.js', '/quotas.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
+            if parsed.path in ['/', '/app.js', '/dates.js', '/seasons.js', '/quotas.js', '/payments.js', '/renewal.js', '/annual.js', '/gifts.js', '/club.js', '/style.css', '/brand.css']:
                 name = 'index.html' if parsed.path == '/' else parsed.path[1:]
                 raw = (ROOT / 'web' / name).read_bytes()
                 if name == 'index.html':
@@ -262,6 +262,8 @@ def make_handler(store, port, host='127.0.0.1'):
                     result = {'id': store.save_application(data)}
                 elif path == '/api/payments':
                     store.payment(data)
+                elif path == '/api/payments/method':
+                    result = store.correct_payment_method(data)
                 elif path == '/api/federation-payments':
                     store.federation_payment(data)
                 elif path == '/api/batches':

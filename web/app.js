@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = cents => new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(cents / 100);
 const today = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-let state, view = 'overview', search = '', filter = 'all';
+let state, view = 'overview', search = '', filter = 'all', lastStateRefresh=null;
 async function api(path, data) {
   const response = await fetch(path, {method:data === undefined ? 'GET' : 'POST', headers:{'X-Club-Token':token,'Content-Type':'application/json'}, ...(data === undefined ? {} : {body:JSON.stringify(data)})});
   const result = await response.json();
@@ -12,7 +12,7 @@ async function api(path, data) {
   return result;
 }
 function notify(text, error=false) { $('#message').textContent=text; $('#message').className=error?'error':''; }
-async function reload(){state=await api('/api/state'); render();}
+async function reload(){state=await api('/api/state');lastStateRefresh=new Date();render();}
 const button = (label, action, id='', cls='') => {
   const tone=['cancel-application','delete-application'].includes(action)?'danger':['person','edit-application','refresh-application-person'].includes(action)?'edit':['new-application','person-application','new-person','reopen-application','new-quota','start-license'].includes(action)?'create':'';
   if(action==='close')return `<button type="button" class="btn icon-close ${cls}" data-action="close" aria-label="Fechar" title="Fechar">×</button>`;
@@ -54,6 +54,8 @@ function render(){
     renderResults();
   } else if(view==='gifts'){
     renderGifts();
+  } else if(view==='payments'){
+    renderPayments();
   } else if(view==='batches'){
     $('#content').innerHTML=pageHeading('Envios à FPVL · '+licenseYear,'Lotes com processos da época selecionada. Os valores de cada lote incluem todos os seus processos, mesmo de outras épocas.',button('Selecionar processos','go-applications','','primary'))+state.batches.filter(b=>a.some(x=>x.batch?.id===b.id)).map(b=>`<div class="panel"><div class="panel-heading"><h2>${esc(b.name)}</h2><span class="subtle">${esc(portugueseDate(b.sent_date))} · ${esc(b.reference)}</span></div><div class="detail-line"><span>Federação: previsto / pago / saldo</span><strong>${money(b.expected_cents)} / ${money(b.paid_cents)} / ${money(b.balance_cents)}</strong></div><p>${button('Pagamentos à federação','federation-payment',b.id,'small')}</p>${applicationTable(a.filter(x=>x.batch?.id===b.id))}</div>`).join('')+(!a.some(x=>x.batch)?'<div class="panel empty">Ainda não existem envios nesta época.</div>':'');
   } else {
@@ -90,6 +92,12 @@ function currentFormCatalog(){const id=$('[name=template_package]')?.value||stat
 function estimate(){const kind=$('[name=kind]')?.value;if(!kind)return;const options=[...document.querySelectorAll('[name=options]:checked')].map(el=>el.value);const fee=Number($('[name=club_fee]').value||0);$('#estimated-total').textContent=money(currentFormCatalog()[kind].filter(x=>options.includes(x.id)).reduce((n,x)=>n+x.cents,0)+Math.round(fee*100)+shippingAmount());}
 async function download(path,name){const res=await fetch(path,{headers:{'X-Club-Token':token}});if(!res.ok){const e=await res.json();throw new Error(e.error);}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function action(name,id){
+  if(name==='payment-method'){const [source,paymentId]=id.split(':');return paymentMethodForm(source,Number(paymentId));}
+  if(name==='payments-refresh'){await reload();notify('Totais de pagamentos atualizados.');return;}
+  if(name==='payments-export')return exportPaymentReport();
+  if(name==='payments-ledger-export')return exportPaymentReport(true);
+  if(name==='payments-period-clear'){paymentPeriod={from:'',to:''};renderPayments();return;}
+  if(name==='payments-today'){paymentPeriod={from:today(),to:today()};renderPayments();return;}
   if(name==='medical-expiry-default')return syncMedicalDateDefault(true);
   if(name==='new-quota')return quotaStartForm(id?Number(id):null);
   if(name==='quota-payment')return clubFeeForm(Number(id),licenseYear);
@@ -180,6 +188,15 @@ document.addEventListener('submit',async event=>{
       view='applications';filter='all';licenseYear=validLicenseYear(data.year);await reload();$('#modal').close();
       showWizard({person_id:Number(data.person_id),kind:data.kind});
       notify(result.cleanup_pending?`Processo eliminado. ${result.cleanup_pending} ficheiro(s) não puderam ser removidos da pasta attachments; consulte o histórico de eliminação.`:'Processo eliminado. Prepare agora o novo processo com os formulários atuais.',!!result.cleanup_pending);return;
+    }
+    if(form.getAttribute('id')==='payment-period-form'){applyPaymentPeriod(form);return;}
+    if(form.getAttribute('id')==='payment-method-form'){
+      const result=await api('/api/payments/method',{source:data.source,payment_id:Number(data.payment_id),expected_method:data.expected_method,method:data.method});
+      await reload();
+      if(view==='payments')$('#modal').close();
+      else if(result.source==='license')applicationForm(result.application_id);
+      else clubFeeForm(result.person_id,result.year);
+      notify('Método de pagamento corrigido. Os totais por método foram atualizados.');return;
     }
       if(form.getAttribute('id')==='annual-import-form'){await previewAnnualBase(form);return;}
     if(form.getAttribute('id')==='club-fee-form'){await api('/api/club-fee-payments',data);if(view!=='gifts'){licenseYear=validLicenseYear(data.year);giftYear=licenseYear;try{localStorage.setItem('license-year',String(licenseYear));}catch{}view='quotas';}await reload();$('#modal').close();notify('Pagamento da quota registado. Elegibilidade da oferta atualizada.');return;}

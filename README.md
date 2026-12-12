@@ -42,6 +42,16 @@ Both browsers then open `http://192.168.1.10:8765`. Use the hosting computer's a
 
 LAN mode deliberately has no authentication or HTTPS: every client the firewall permits has full access, including scans, payments and backups. The request token is not a login. Keep this mode on the trusted private network, without router port forwarding or a public tunnel. Refresh each browser to see another operator's saved changes; automatic synchronization is not implemented. Both browsers use the database on the host; do not copy it to the partner's laptop for shared work. Local-only mode remains the default when `-ListenAddress` is omitted. See [deployment details](docs/DEPLOYMENT_AND_SECURITY.md).
 
+## Check receipts by payment method
+
+Open **Conferência de pagamentos** and select the licensing year in the sidebar. Totals group actual incoming payments into **Numerário**, **Transferência**, **MB WAY** and **Outro**, showing receipts, refunds, net amounts and movement counts. License payments include the licensing/club/shipping amounts actually received; standalone quota payments are included separately within each method. Canceled processes remain included because cancellation does not refund money. Deleted process movements are absent, as in other current-ledger reports. Outgoing federation payments, starting cash float and other expenses are excluded.
+
+Use **Só hoje**, **Toda a época**, or an inclusive payment-date range to check a renewal day or another period. The year refers to the license/quota season, so 2027 receipts paid during December 2026 are included. Enter each amount counted/verified under **Conferido (€)**; the difference is counted minus the recorded net amount. Blank fields are unverified and zero is a valid count. Counts stay only in the open page's memory, scoped to the year and period; a browser reload clears them. **Atualizar totais** fetches the latest ledger while retaining those counts. The displayed consultation time identifies the data snapshot.
+
+Export **resumo CSV** to save method totals, entered counts and differences, or **movimentos CSV** for the underlying transactions with Portuguese dates. This is a read-only reconciliation aid: counts do not edit payments or create saved reconciliation sessions. Both browsers can consult the same ledger and refresh to include the other operator's new entries.
+
+If a payment was assigned to the wrong method, choose **Corrigir método** beside it in the process payment history, the quota-only payment history, or **Conferência de pagamentos → Ver os movimentos incluídos**. Choose **Numerário**, **Transferência**, **MB WAY** or **Outro**, then **Guardar correção**. This changes only the method of that exact payment/refund; its amount, date and reference stay unchanged. It works for canceled/submitted processes without changing forms, balances or federation obligations. The before/after methods are audited, and stale corrections are rejected if another operator changed that method in the meantime. Reports update after saving; previously exported CSV files remain historical copies.
+
 ## Configure a club or start another club
 
 Choose **Época de licenciamento** in the sidebar and click **Ver ano** (or press Enter). The selected year updates the license navigation label, dashboard, process list, federation batch list and license CSV export. It is remembered in that browser. New processes use this year and its reviewed forms/fees; previous processes retain their original year, revision and prices. Gift and archive screens initially follow the selected year and also have their own year controls.
@@ -156,6 +166,7 @@ node tests/test_quotas.js
 node tests/test_medical_dates.js
 node tests/test_dates.js
 node tests/test_deletion.js
+node tests/test_payments.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.
