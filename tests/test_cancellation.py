@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 from pypdf import PdfWriter
 from app.attachments import save_attachment
@@ -75,3 +76,61 @@ class CancellationTests(unittest.TestCase):
         self.assertEqual(a['submitted_date'],'2026-11-29')
         self.assertEqual(self.store.state()['batches'][0],before)
         with self.assertRaises(ValueError):self.store.cancel_application({'id':a['id'],'version':a['version']-1},True)
+
+    def test_delete_cancelled_process_frees_slot_and_removes_scans_payments(self):
+        # A saved v1 process can be replaced by a new active-v2 preparation.
+        with self.store.connect() as db:
+            from app.form_packages import load_package
+            data=json.loads(db.execute('SELECT data FROM applications WHERE id=?',(self.aid,)).fetchone()[0])
+            old=load_package(package_id='fpvl/2027/v1')
+            data.update(template_package=old['id'],template_fingerprint=old['fingerprint'])
+            db.execute('UPDATE applications SET data=? WHERE id=?',(json.dumps(data),self.aid))
+            files=[self.store.path.parent/'attachments'/r[0] for r in db.execute('SELECT storage_name FROM attachments WHERE application_id=?',(self.aid,))]
+        self.store.club_fee_payment({'person_id':self.person,'year':2027,'fee':'20','amount':'20','paid_date':'2026-11-29','method':'Numerário'})
+        self.store.save_gift({'person_id':self.person,'year':2027,'gift_name':'Presente','status':'delivered','delivered_date':'2026-11-29','collected_by':'Pessoa teste'})
+        before=self.store.state()
+        self.cancel();app=self.store.application(self.aid)
+        result=self.store.delete_application({'id':app['id'],'version':app['version'],'confirm_delete':True})
+        self.assertEqual(result,{'deleted_id':self.aid,'cleanup_pending':0})
+        self.assertTrue(all(not path.exists() for path in files))
+        with self.store.connect() as db:
+            for table,column in [('applications','id'),('payments','application_id'),('attachments','application_id')]:
+                self.assertEqual(db.execute(f'SELECT COUNT(*) FROM {table} WHERE {column}=?',(self.aid,)).fetchone()[0],0)
+            audit=json.loads(db.execute("SELECT detail FROM audit WHERE action='delete' AND entity_id=?",(self.aid,)).fetchone()[0])
+        self.assertEqual(len(audit['payments']),1)
+        self.assertEqual(len(audit['attachments']),2)
+        after=self.store.state()
+        for key in ['people','gifts','club_fee_payments']:
+            self.assertEqual(after[key],before[key])
+        replacement=self.store.save_application(self.payload)
+        self.assertGreater(replacement,self.aid)
+        self.assertEqual(self.store.application(replacement)['template_package'],'fpvl/2027/v2')
+        self.assertEqual(self.store.application(replacement)['payments'],[])
+
+    def test_deletion_requires_cancellation_current_version_and_explicit_confirmation(self):
+        before=self.store.application(self.aid)
+        with self.assertRaisesRegex(ValueError,'Cancele'):
+            self.store.delete_application({'id':self.aid,'version':before['version'],'confirm_delete':True})
+        self.cancel();app=self.store.application(self.aid)
+        for data in [{'id':self.aid,'version':app['version']-1,'confirm_delete':True},
+                     {'id':self.aid,'version':app['version']},
+                     {'id':self.aid,'version':app['version'],'confirm_delete':'true'}]:
+            with self.assertRaises(ValueError):self.store.delete_application(data)
+        self.assertEqual(self.store.application(self.aid),app)
+
+    def test_submitted_cancelled_process_cannot_be_deleted(self):
+        self.store.batch({'ids':[self.aid],'name':'Lote','sent_date':'2026-11-29'})
+        self.cancel();app=self.store.application(self.aid);batch=self.store.state()['batches']
+        with self.assertRaisesRegex(ValueError,'federação'):
+            self.store.delete_application({'id':self.aid,'version':app['version'],'confirm_delete':True})
+        self.assertEqual(self.store.application(self.aid),app)
+        self.assertEqual(self.store.state()['batches'],batch)
+
+    def test_failed_physical_cleanup_is_reported_after_record_deletion(self):
+        self.cancel();app=self.store.application(self.aid)
+        with patch.object(Path,'unlink',side_effect=PermissionError('file locked')):
+            result=self.store.delete_application({'id':self.aid,'version':app['version'],'confirm_delete':True})
+        self.assertEqual(result['cleanup_pending'],2)
+        self.assertEqual(self.store.state()['applications'],[])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='delete_cleanup_pending'").fetchone()[0],1)

@@ -13,6 +13,11 @@ forms/
         fields.json             # exact PDF field names, data sources and known repairs
         fees.json               # topics, checkbox fields and federation prices in cents
         manifest.json           # year/revision, approval status, references and hashes
+      v2/
+        LP.pdf                  # original updated pilot form (V2), bytes preserved
+        fields.json             # V2 pilot mapping; no visible-widget repair needed
+        fees.json               # renamed IPPI field, passenger insurance, instructor activation
+        manifest.json           # refers to unchanged v1 LA and IPDJ medical templates
   ipdj/
     2022-12/
       v1/
@@ -38,7 +43,7 @@ The IPDJ medical form has its own edition because it may remain unchanged across
 
 `fields.json` maps exact PDF field names to sources such as `person.name`, `club.club_name`, `application.instructor` or `computed.birth_date`. The application supplies computed formatting for dates, postal-code components, the LP number without the printed PRT prefix, and the short medical club name.
 
-The JSON also declares discipline checkboxes and known, template-specific repairs. The supplied LP revision requires binding visible widgets to the canonical field tree; the supplied LA revision requires correcting its sex dropdown. Do not assume a new year's form has the same defects. New calculations, field types, export-state conventions or business rules can still require code changes.
+The JSON also declares discipline checkboxes and known, template-specific repairs. Archived LP v1 requires binding visible widgets to the canonical field tree; LP v2 already has correctly linked fields and declares no repair. The supplied LA revision requires correcting its sex dropdown. Do not assume a new year's form has the same defects. New calculations, field types, export-state conventions or business rules can still require code changes.
 
 ## When a new year's forms arrive
 
@@ -59,6 +64,6 @@ The JSON also declares discipline checkboxes and known, template-specific repair
 
 If a correction arrives during the same year, create `v2` instead of editing `v1`. New processes can use v2; saved v1 processes stay on v1. Moving an existing process to a different revision is not supported automatically and requires a deliberate workflow decision.
 
-The available real package is currently FPVL 2027 v1. Folder organization does not imply that 2028 forms have been supplied or reviewed.
+The active real package is FPVL 2027 v2, reviewed on 2026-12-12. Its original `Formulario_03_LP_2027_V2.pdf` has 36 correctly linked fields. The IPPI checkbox is now `F03_LP_IPPI-CARTAO`; the new `F03_LP_LINST` checkbox selects optional annual instructor activation (€100). The €60 bi-place insurance topic now follows the printed passenger-insurance label. Other printed prices are unchanged. LA and MED reuse their exact archived templates and mappings. Synthetic renewal and issue samples were reopened to verify field/widget values, checkbox appearance states and unfilled signature sections, then rendered and visually checked. Archived v1 files and fingerprints remain unchanged. Folder organization does not imply that 2028 forms have been supplied or reviewed.
 
 The sidebar licensing-year selector can use every reviewed year registered here. `active_package` supplies the initial/default year and preferred revision for its own year. For another selected year, new processes use its latest validated revision. Setting a new global default does not prevent reviewing or preparing an earlier registered year. Saved processes always retain their pinned package. Registering a draft alone does not make that year available for preparation.

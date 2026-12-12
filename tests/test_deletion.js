@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const handlers={},context=vm.createContext({document:{querySelector:()=>({content:'test',close(){}}),addEventListener(name,handler){handlers[name]=handler;}},FormData:class{constructor(form){this.form=form;}*[Symbol.iterator](){yield* Object.entries(this.form.values);}}});
+for(const name of ['dates','app','renewal'])vm.runInContext(fs.readFileSync(`web/${name}.js`,'utf8').replace('reload().catch(e=>notify(e.message,true));',''),context);
+vm.runInContext(`state={applications:[{id:7,version:4,person_id:2,year:2027,kind:'LP',cancelled_at:'2026-12-12',snapshot:{name:'Pessoa teste'},payments:[],attachments:[],paid_cents:0,total_cents:22500}]};modal=(title,html)=>{globalThis.lastHtml=html;};`,context);
+context.deletionForm(7);
+assert.match(context.lastHtml,/confirm_delete" required/);
+assert.match(context.lastHtml,/Eliminar definitivamente/);
+assert.match(context.lastHtml,/name="version" value="4"/);
+assert.match(context.lastHtml,/não efetua reembolsos/);
+vm.runInContext('state.applications[0].batch={id:1};',context);
+assert.throws(()=>context.deletionForm(7),/não enviados/);
+(async()=>{
+  vm.runInContext(`api=async(path,data)=>{globalThis.sentPath=path;globalThis.sentData=data;return {cleanup_pending:0};};reload=async()=>{};showWizard=data=>{globalThis.replacement=data;};notify=()=>{};`,context);
+  context.validLicenseYear=value=>Number(value);
+  context.licenseYear=2027;
+  const submit={disabled:false};
+  const form={values:{id:'7',version:'4',person_id:'2',year:'2027',kind:'LP'},elements:{confirm_delete:{checked:true}},getAttribute:()=> 'deletion-form',querySelector:()=>submit,querySelectorAll:()=>[]};
+  await handlers.submit({preventDefault(){},target:form});
+  assert.equal(context.sentPath,'/api/applications/delete');
+  assert.equal(context.sentData.id,7);assert.equal(context.sentData.version,4);assert.equal(context.sentData.confirm_delete,true);
+  assert.equal(context.replacement.person_id,2);assert.equal(context.replacement.kind,'LP');
+  assert.equal(submit.disabled,false);
+  console.log('Deletion confirmation, submitted-process guard, versioned request and replacement wizard passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,35 @@
+{
+  "id": "fpvl/2027/v2",
+  "federation": "fpvl",
+  "year": 2027,
+  "revision": "v2",
+  "status": "validated",
+  "validation_note": "LP V2 reviewed against the original: field names, canonical/widget values, checkbox states and rendered synthetic renewal/issue samples verified. Adds optional 100 EUR instructor activation; IPPI checkbox renamed; passenger bi-place insurance label updated. Original LA and MED templates/mappings reused unchanged; no LP widget repair required.",
+  "fees": {
+    "file": "fpvl/2027/v2/fees.json",
+    "sha256": "d189677dd8cade03d3528b4b13704a690de31de6d484c7fea06778c38f26c89d"
+  },
+  "templates": {
+    "LP": {
+      "file": "fpvl/2027/v2/LP.pdf",
+      "original_filename": "Formulario_03_LP_2027_V2.pdf",
+      "sha256": "0756d4d0d5fa64d0cedc7b8f9cc59729cb006191b02190d38995a82d96d5e72c",
+      "mapping": "fpvl/2027/v2/fields.json",
+      "mapping_sha256": "4e30100ae3a35b6c4abe2d9249604345f932226821246923ebcc119997a5b0df"
+    },
+    "LA": {
+      "file": "fpvl/2027/v1/LA.pdf",
+      "original_filename": "Formulario_05_LA_2027.pdf",
+      "sha256": "9b7c2ba4f9237a40d78513a728e504936fee4dfac588a42f8c71488c1838e7ee",
+      "mapping": "fpvl/2027/v1/fields.json",
+      "mapping_sha256": "7d639a156f17347c483b0210bd1c52a96156b0c9d8c8e0531ba4c6ee13cda041"
+    },
+    "MED": {
+      "file": "ipdj/2022-12/v1/medical.pdf",
+      "original_filename": "FormularioExameMedicoDdesportivo122022.pdf",
+      "sha256": "f11dcc46b6ad84d910791c6c81d00e408e604d5542c2a9035dcf7b670efdd8cb",
+      "mapping": "ipdj/2022-12/v1/fields.json",
+      "mapping_sha256": "4e3060de5f18f53d741c98f67260daa11712f14c615644e3292dad5120349e14"
+    }
+  }
+}

@@ -99,7 +99,8 @@ class HttpTests(unittest.TestCase):
                     state = json.load(response)
                     self.assertEqual(len(state['people']), 1)
                     self.assertEqual(state['applications'], [])
-                    self.assertEqual([p['year'] for p in state['form_packages']],[2027])
+                    self.assertEqual({p['year'] for p in state['form_packages']},{2027})
+                    self.assertEqual(state['form_package']['id'],'fpvl/2027/v2')
                     self.assertTrue(state['gift_eligibility'][0]['eligible'])
                 with opener.open(Request(root + '/api/backup', headers=headers)) as response:
                     backup = response.read()
@@ -194,6 +195,15 @@ class HttpTests(unittest.TestCase):
                 app = store.application(aid)
                 with opener.open(Request(root+'/api/applications/reopen',data=json.dumps({'id':aid,'version':app['version']}).encode(),headers=headers)) as response:
                     self.assertTrue(json.load(response)['ok'])
+                app=store.application(aid)
+                with self.assertRaises(HTTPError) as active_delete:
+                    opener.open(Request(root+'/api/applications/delete',data=json.dumps({'id':aid,'version':app['version'],'confirm_delete':True}).encode(),headers=headers))
+                self.assertEqual(active_delete.exception.code,400)
+                store.cancel_application({'id':aid,'version':app['version'],'reason':'Substituir preparação'})
+                app=store.application(aid)
+                with opener.open(Request(root+'/api/applications/delete',data=json.dumps({'id':aid,'version':app['version'],'confirm_delete':True}).encode(),headers=headers)) as response:
+                    self.assertEqual(json.load(response)['deleted_id'],aid)
+                self.assertEqual(store.state()['applications'],[])
             finally:
                 server.shutdown()
                 thread.join()

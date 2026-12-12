@@ -86,6 +86,8 @@ python -m app.server
 
 Open an ongoing process and choose **Cancelar processo**, then enter the reason. Its documents and payment history remain available under **Cancelados**, and **Reabrir processo** resumes the same record. Cancellation excludes it from active dashboard totals, actionable filters, new batches and prior-year reference choices. It prevents new positive payments, document uploads, PDF generation and card changes until reopened; refunds already made can still be recorded as negative payments. A submitted cancellation preserves its batch and federation amounts: handle withdrawal and financial corrections with the federation separately. Completed processes with cards delivered cannot be cancelled. Cancellation and reopening are recorded in the audit history and included in annual exports.
 
+To replace a preparation made with an older form, cancel it, open it under **Licenças → Cancelados**, then choose **Eliminar processo**. This option is available only before federation submission. Confirming permanently removes that process, its payment entries and attached files, then opens a new preparation for the same associate/year using the current forms. Payments are neither refunded nor transferred automatically; review them before confirming. The associate, standalone quota payments, gift history and audit trail remain. Deleted process IDs are not reused. If a scan cannot be removed from disk, a cleanup warning and audit event identify the remaining work. Sent processes cannot be deleted because their federation history must remain intact.
+
 Dialog close controls are an accessible **×**. Action buttons use green for new records/processes, blue for editing, red for process cancellation and neutral colors for close/download/navigation. Ordinary save actions retain the club accent color.
 
 ## Source handling
@@ -99,7 +101,7 @@ Dialog close controls are an accessible **×**. Action buttons use green for new
 
 ## PDF templates
 
-The originals are organized under `forms/fpvl/2027/v1/` (LP/LA) and `forms/ipdj/2022-12/v1/` (medical). [forms/README.md](forms/README.md) describes the structure and annual update procedure. Each revision carries its field mapping, fee catalog, metadata and checksums. `app/catalog.py` validates options against the selected package. An LP first issue at zero cost is the specific option printed on the form for applicants with a valid LA; confirm that condition manually.
+The active package is `fpvl/2027/v2`, using the updated pilot form under `forms/fpvl/2027/v2/`. It adds optional instructor-license activation (€100), maps the renamed IPPI checkbox and uses the updated passenger bi-place insurance label (€60). The archived LP/LA originals remain under `forms/fpvl/2027/v1/`; V2 reuses the unchanged student form and the medical edition under `forms/ipdj/2022-12/v1/`. New processes use V2; existing saved processes keep their original form, prices and signed-document revisions. Restart the server and refresh the browser after updating the library. [forms/README.md](forms/README.md) describes the structure and annual update procedure. Each revision carries its field mapping, fee catalog, metadata and checksums. `app/catalog.py` validates options against the selected package. An LP first issue at zero cost is the specific option printed on the form for applicants with a valid LA; confirm that condition manually.
 
 The LP template has disconnected duplicate field objects. Generated copies bind each exact visible field to its canonical form entry. The LA template incorrectly lists document types in its sex dropdown; generated copies correct that list. The originals are preserved. Generated PDF values are reopened and verified against the requested values.
 
@@ -153,6 +155,7 @@ node tests/test_seasons.js
 node tests/test_quotas.js
 node tests/test_medical_dates.js
 node tests/test_dates.js
+node tests/test_deletion.js
 ```
 
 Tests use synthetic people and temporary databases. They cover fee selections, partial payments and refunds, independent document requirements, batch submission, frozen snapshots, card ordering, federation reconciliation, import idempotency, scan validation and storage, multipart uploads, full backups, and the real PDF templates. The generated LP, LA and two-page medical PDF samples have been visually checked. Browser checks cover the dashboard, workbook import, student renewal pricing, the four-step wizard, PDF generation, attachment upload and payment reconciliation. Browser test data is isolated from real club data.

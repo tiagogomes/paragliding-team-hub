@@ -15,6 +15,8 @@ class FormPackageTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.root=Path(self.temp.name)
         shutil.copytree(ROOT/'forms',self.root/'forms')
+        # These fixture tests exercise a registry starting on the archived v1.
+        self.write(self.root/'forms/registry.json',{'active_package':'fpvl/2027/v1','packages':['fpvl/2027/v1']})
 
     def tearDown(self):
         self.temp.cleanup()
@@ -26,7 +28,7 @@ class FormPackageTests(unittest.TestCase):
         original=load_package(root=self.root)
         app={'year':2027,'template_package':original['id'],'template_fingerprint':original['fingerprint']}
         directory=self.root/'forms'/'fpvl'/'2027'/'v2'
-        shutil.copytree(directory.with_name('v1'),directory)
+        shutil.copytree(directory.with_name('v1'),directory,dirs_exist_ok=True)
         manifest=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
         manifest['id']='fpvl/2027/v2';manifest['revision']='v2'
         manifest['fees']['file']='fpvl/2027/v2/fees.json'

@@ -27,6 +27,8 @@ The export preserves source values, including legacy date text, in both JSON rec
 
 CSV date columns are displayed as `dd/mm/yyyy`; timestamp columns retain the recorded time and timezone after the Portuguese date. Database and JSON records remain ISO for reliable calculations and reimport. Notes, references and other text columns are preserved as text, even when they resemble dates.
 
+Explicitly deleted canceled preparations and their payment/document rows are absent from later annual exports; their deletion audit remains in the full database backup. Previously downloaded archives are not modified by deletion and may still contain those records and scans. Canceling alone continues to preserve a process in history and annual exports.
+
 Choose **Novo processo** for each person who is actually renewing. When earlier choices exist for that person and license type, step 1 offers **Aplicar escolhas anteriores**. Choose the source season. The application takes modalities and topics still present in the current catalog; review the base topic and every optional topic at step 3. The club fee and topic prices use current configuration/catalog. A change from LA to LP requires selecting the appropriate new topics manually.
 
 No previous payment, federation submission, signature, medical validity, card delivery or gift delivery is carried into a new process. Personal data is reused; process evidence must be confirmed for the new year. No processes are automatically created for all associates. The current supplied official license package is 2027; a later year needs its reviewed package before PDF preparation.

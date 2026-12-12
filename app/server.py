@@ -254,6 +254,8 @@ def make_handler(store, port, host='127.0.0.1'):
                     result = {'id': store.save_person(data)}
                 elif path in ['/api/applications/cancel', '/api/applications/reopen']:
                     result = {'id': store.cancel_application(data, reopen=path.endswith('/reopen'))}
+                elif path == '/api/applications/delete':
+                    result = store.delete_application(data)
                 elif path == '/api/applications/refresh-person':
                     result = {'id':store.refresh_application_person(data)}
                 elif path == '/api/applications':

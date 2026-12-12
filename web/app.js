@@ -14,7 +14,7 @@ async function api(path, data) {
 function notify(text, error=false) { $('#message').textContent=text; $('#message').className=error?'error':''; }
 async function reload(){state=await api('/api/state'); render();}
 const button = (label, action, id='', cls='') => {
-  const tone=action==='cancel-application'?'danger':['person','edit-application','refresh-application-person'].includes(action)?'edit':['new-application','person-application','new-person','reopen-application','new-quota','start-license'].includes(action)?'create':'';
+  const tone=['cancel-application','delete-application'].includes(action)?'danger':['person','edit-application','refresh-application-person'].includes(action)?'edit':['new-application','person-application','new-person','reopen-application','new-quota','start-license'].includes(action)?'create':'';
   if(action==='close')return `<button type="button" class="btn icon-close ${cls}" data-action="close" aria-label="Fechar" title="Fechar">×</button>`;
   return `<button type="button" class="btn ${cls} ${tone}" data-action="${action}" data-id="${id}">${esc(label)}</button>`;
 };
@@ -104,6 +104,7 @@ async function action(name,id){
   }
   if(name==='club-fee-payment')return clubFeeForm(Number(id),giftYear);
   if(name==='cancel-application')return cancellationForm(Number(id));
+  if(name==='delete-application')return deletionForm(Number(id));
   if(name==='reopen-application'){
     const a=state.applications.find(a=>a.id===Number(id));
     await api('/api/applications/reopen',{id:a.id,version:a.version});await reload();applicationForm(a.id);notify('Processo reaberto.');return;
@@ -174,6 +175,12 @@ document.addEventListener('submit',async event=>{
   event.preventDefault();const form=event.target;if(!validateDateFields(form))return;const data=Object.fromEntries(new FormData(form));form.querySelectorAll('[data-portuguese-date]').forEach(field=>{if(!field.disabled)data[field.name]=isoDate(field.value);});const submit=form.querySelector('[type=submit]');submit.disabled=true;
   try{
     if(form.getAttribute('id')==='quota-start-form'){clubFeeForm(Number(data.person_id),validLicenseYear(data.year));return;}
+    if(form.getAttribute('id')==='deletion-form'){
+      const result=await api('/api/applications/delete',{id:Number(data.id),version:Number(data.version),confirm_delete:form.elements.confirm_delete.checked});
+      view='applications';filter='all';licenseYear=validLicenseYear(data.year);await reload();$('#modal').close();
+      showWizard({person_id:Number(data.person_id),kind:data.kind});
+      notify(result.cleanup_pending?`Processo eliminado. ${result.cleanup_pending} ficheiro(s) não puderam ser removidos da pasta attachments; consulte o histórico de eliminação.`:'Processo eliminado. Prepare agora o novo processo com os formulários atuais.',!!result.cleanup_pending);return;
+    }
       if(form.getAttribute('id')==='annual-import-form'){await previewAnnualBase(form);return;}
     if(form.getAttribute('id')==='club-fee-form'){await api('/api/club-fee-payments',data);if(view!=='gifts'){licenseYear=validLicenseYear(data.year);giftYear=licenseYear;try{localStorage.setItem('license-year',String(licenseYear));}catch{}view='quotas';}await reload();$('#modal').close();notify('Pagamento da quota registado. Elegibilidade da oferta atualizada.');return;}
     if(form.getAttribute('id')==='club-logo-form'){await uploadClubLogo(form);return;}

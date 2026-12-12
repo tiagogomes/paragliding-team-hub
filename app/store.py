@@ -363,10 +363,13 @@ class Store:
                 clean['preparation_revision'] = 1
                 previous = db.execute('SELECT id FROM applications WHERE person_id=? AND year=? AND kind=?', (person['id'], year, kind)).fetchone()
                 if previous and self.application(previous['id'], db).get('cancelled_at'):
-                    raise ValueError('Já existe um processo cancelado deste tipo e ano. Abra-o em Licenças e escolha Reabrir processo.')
+                    raise ValueError('Já existe um processo cancelado deste tipo e ano. Abra-o em Licenças para reabrir ou eliminar, se ainda não foi enviado à federação.')
                 if clean.get('card_received_date') or clean.get('card_delivered_date'):
                     raise ValueError('Registe primeiro o envio à federação.')
-                application_id = db.execute('INSERT INTO applications(person_id,year,kind,data,snapshot) VALUES(?,?,?,?,?)',
+                # Deleted IDs remain reserved by their audit history.
+                application_id = db.execute('''INSERT INTO applications(id,person_id,year,kind,data,snapshot)
+                    SELECT MAX(COALESCE((SELECT MAX(id) FROM applications),0),
+                               COALESCE((SELECT MAX(entity_id) FROM audit WHERE entity='application'),0))+1,?,?,?,?,?''',
                                             (person['id'], year, kind, json.dumps(clean), json.dumps(person))).lastrowid
             if updates is not None:
                 person_data = {k: person.get(k, '') for k in PERSON_FIELDS}
@@ -403,6 +406,45 @@ class Store:
             self.audit(db, 'reopen' if reopen else 'cancel', 'application', app['id'],
                        {'reason': reason, 'previous_reason': app.get('cancellation_reason',''), 'batch_id': app['batch']['id'] if app['batch'] else None})
         return app['id']
+
+    def delete_application(self, data):
+        """Explicitly remove a cancelled, unsubmitted process and its documents."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            app = self.application(int(data['id']), db)
+            if int(data.get('version', 0)) != app['version']:
+                raise ValueError('Este processo foi alterado. Atualize a página antes de continuar.')
+            if not app.get('cancelled_at'):
+                raise ValueError('Cancele o processo antes de o eliminar.')
+            if app['batch'] or app.get('submitted_date') or app.get('card_received_date') or app.get('card_delivered_date'):
+                raise ValueError('Um processo enviado à federação não pode ser eliminado. O histórico do envio deve ser preservado.')
+            if data.get('confirm_delete') is not True:
+                raise ValueError('Confirme a eliminação definitiva do processo, pagamentos e anexos.')
+            scans = [dict(row) for row in db.execute('SELECT * FROM attachments WHERE application_id=?', (app['id'],))]
+            directory = (self.path.parent / 'attachments').resolve()
+            paths = []
+            for scan in scans:
+                path = directory / scan['storage_name']
+                if Path(scan['storage_name']).name != scan['storage_name'] or not path.resolve().is_relative_to(directory):
+                    raise ValueError('Caminho de anexo inválido. A eliminação foi interrompida.')
+                paths.append(path)
+            self.audit(db, 'delete', 'application', app['id'], {
+                'person_id':app['person_id'], 'year':app['year'], 'kind':app['kind'],
+                'template_package':app['template_package'], 'cancellation_reason':app.get('cancellation_reason',''),
+                'payments':app['payments'], 'attachments':scans, 'total_cents':app['total_cents']})
+            db.execute('DELETE FROM attachments WHERE application_id=?', (app['id'],))
+            db.execute('DELETE FROM payments WHERE application_id=?', (app['id'],))
+            db.execute('DELETE FROM applications WHERE id=?', (app['id'],))
+        pending = 0
+        for path in paths:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pending += 1
+        if pending:
+            with self.connect() as db:
+                self.audit(db, 'delete_cleanup_pending', 'application', app['id'], {'files':pending})
+        return {'deleted_id':app['id'], 'cleanup_pending':pending}
 
     def payment(self, data):
         amount = cents(data.get('amount', '0'))

@@ -152,11 +152,22 @@ function cancellationForm(id){
     <label>Motivo do cancelamento<textarea name="reason" rows="3" maxlength="2000" required></textarea></label>
     <div class="modal-footer">${button('Fechar','close')}<button type="submit" class="btn danger">Cancelar processo</button></div></form>`);
 }
+function deletionForm(id){
+  const a=state.applications.find(a=>a.id===id);
+  if(!a.cancelled_at||a.batch)throw new Error('Só pode eliminar processos cancelados ainda não enviados à federação.');
+  modal(`Eliminar processo #${a.id}`,`<p><strong>${esc(a.snapshot.name)} · ${a.kind} · ${a.year}</strong></p>
+    <p class="notice">Esta ação é definitiva. Serão removidos o processo, ${a.payments.length} movimento(s) de pagamento e ${a.attachments.length} anexo(s), incluindo os ficheiros digitalizados. Os dados do associado e o registo de auditoria ficam preservados.</p>
+    <p>Pagamentos líquidos: <strong>${money(a.paid_cents)}</strong>. A eliminação não efetua reembolsos nem transfere pagamentos para o novo processo. As ofertas já entregues continuam no histórico.</p>
+    <p class="subtle">Depois de eliminar, pode preparar um novo processo para este associado e ano com os formulários atuais.</p>
+    <form id="deletion-form"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="version" value="${a.version}"><input type="hidden" name="person_id" value="${a.person_id}"><input type="hidden" name="year" value="${a.year}"><input type="hidden" name="kind" value="${a.kind}">
+    <label class="check"><input type="checkbox" name="confirm_delete" required>Confirmo a eliminação definitiva deste processo, pagamentos e anexos.</label>
+    <div class="modal-footer">${button('Fechar','close')}<button type="submit" class="btn danger">Eliminar definitivamente</button></div></form>`);
+}
 function cancelledApplication(a){
   modal(`Processo #${a.id} · ${a.kind} · ${a.year}`,`<div class="panel-heading"><h3>${esc(a.snapshot.name)}</h3>${badge(a)}</div>
     <div class="notice">Cancelado em ${esc(portugueseDate(a.cancelled_at))}. ${esc(a.cancellation_reason)}</div>
     ${a.batch?`<p class="notice">Envio preservado no lote ${esc(a.batch.name)}. A retirada junto da federação e os acertos financeiros devem ser tratados separadamente.</p>`:''}
-    <p>${button('Reabrir processo','reopen-application',a.id)}</p>
+    <p>${button('Reabrir processo','reopen-application',a.id)} ${!a.batch?button('Eliminar processo','delete-application',a.id):''}</p>
     <div class="detail-line"><span>Total original (histórico)</span><strong>${money(a.total_cents)}</strong></div>
     <div class="detail-line"><span>Pagamentos líquidos registados</span><strong>${money(a.paid_cents)}</strong></div>
     ${a.payments.map(p=>`<div class="detail-line"><span>${esc(portugueseDate(p.paid_date))} · ${esc(p.method)} · ${esc(p.reference)}</span><strong>${money(p.amount_cents)}</strong></div>`).join('')}
